@@ -1,0 +1,230 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================
+   VARIABLES CSS - TEMA OSCURO (DEFAULT)
+   ============================================ */
+@layer base {
+  :root {
+    /* Background colors */
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    
+    /* Card */
+    --card: 240 10% 3.9%;
+    --card-foreground: 0 0% 98%;
+    
+    /* Popover */
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    
+    /* Primary - índigo vibrante */
+    --primary: 252 87% 67%;
+    --primary-foreground: 0 0% 100%;
+    
+    /* Secondary */
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+    
+    /* Muted */
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    
+    /* Accent */
+    --accent: 240 3.7% 15.9%;
+    --accent-foreground: 0 0% 98%;
+    
+    /* Destructive */
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    
+    /* Borders & inputs */
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 252 87% 67%;
+    
+    /* Radius */
+    --radius: 0.5rem;
+    
+    /* Chat-specific colors */
+    --chat-user: 240 3.7% 15.9%;
+    --chat-assistant: transparent;
+    --chat-system: 240 3.7% 15.9%;
+  }
+  
+  /* Tema claro */
+  .light {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 3.9%;
+    
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    
+    --primary: 252 87% 67%;
+    --primary-foreground: 0 0% 100%;
+    
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
+    
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
+    
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 252 87% 67%;
+    
+    --chat-user: 240 4.8% 95.9%;
+    --chat-assistant: transparent;
+    --chat-system: 240 4.8% 95.9%;
+  }
+}
+
+/* ============================================
+   BASE STYLES
+   ============================================ */
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  
+  /* Scrollbar personalizada */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted rounded-full;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/50;
+  }
+}
+
+/* ============================================
+   COMPONENTES CUSTOM
+   ============================================ */
+@layer components {
+  /* Contenedor de chat con scroll */
+  .chat-container {
+    @apply flex flex-col h-full overflow-hidden;
+  }
+  
+  .chat-messages {
+    @apply flex-1 overflow-y-auto px-4 py-6 space-y-6;
+  }
+  
+  /* Mensaje individual */
+  .message {
+    @apply flex gap-4 max-w-4xl mx-auto;
+  }
+  
+  .message-content {
+    @apply flex-1 min-w-0;
+  }
+  
+  /* Bloques de código */
+  .code-block {
+    @apply font-mono text-sm bg-muted/50 rounded-lg overflow-hidden my-3;
+  }
+  
+  .code-header {
+    @apply flex items-center justify-between px-4 py-2 bg-muted border-b border-border;
+  }
+  
+  .code-pre {
+    @apply p-4 overflow-x-auto;
+  }
+  
+  /* Input de chat */
+  .chat-input-container {
+    @apply border-t border-border bg-background p-4;
+  }
+  
+  .chat-input {
+    @apply w-full resize-none bg-background border border-border rounded-lg 
+           px-4 py-3 focus:outline-none focus:ring-2 focus:ring-ring 
+           focus:border-transparent transition-all duration-200;
+  }
+  
+  /* Sidebar */
+  .sidebar {
+    @apply w-64 border-r border-border bg-card flex flex-col h-full;
+  }
+  
+  .sidebar-collapsed {
+    @apply w-16;
+  }
+  
+  /* Botones de acción */
+  .btn-icon {
+    @apply p-2 rounded-md hover:bg-accent hover:text-accent-foreground 
+           transition-colors duration-200;
+  }
+  
+  /* Estados vacíos */
+  .empty-state {
+    @apply flex flex-col items-center justify-center h-full 
+           text-muted-foreground space-y-4;
+  }
+  
+  /* Loading states */
+  .skeleton {
+    @apply animate-pulse bg-muted rounded;
+  }
+  
+  /* Typing indicator */
+  .typing-indicator {
+    @apply flex items-center gap-1;
+  }
+  
+  .typing-dot {
+    @apply w-2 h-2 bg-muted-foreground rounded-full animate-typing-dot;
+  }
+  
+  .typing-dot:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  
+  .typing-dot:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+
+/* ============================================
+   UTILIDADES
+   ============================================ */
+@layer utilities {
+  /* Truncar texto con ellipsis */
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  
+  /* Sin foco visible para accesibilidad por teclado */
+  .focus-visible-ring:focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}
