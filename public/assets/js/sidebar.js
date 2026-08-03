@@ -70,7 +70,7 @@ export class SidebarManager {
 
             const data = await response.json();
             this.sessions = data.sessions || [];
-            this.renderSessions(this.sessions);
+            this.renderSessionsGrouped(this.sessions);
         } catch (error) {
             console.error('Error loading sessions:', error);
             this.showError('No se pudieron cargar las sesiones');
@@ -78,17 +78,75 @@ export class SidebarManager {
     }
 
     /**
-     * Renderiza la lista de sesiones en el sidebar
+     * Agrupa las sesiones por fecha
+     * @param {Array} sessions Lista de sesiones
+     * @returns {Object} Sesiones agrupadas por período
+     */
+    groupSessionsByDate(sessions) {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        const sevenDaysAgo = new Date(today);
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+        const groups = {
+            today: [],
+            yesterday: [],
+            lastSevenDays: [],
+            older: []
+        };
+
+        sessions.forEach(session => {
+            if (!session.updated_at) {
+                groups.older.push(session);
+                return;
+            }
+
+            const sessionDate = new Date(session.updated_at);
+            const sessionDay = new Date(sessionDate.getFullYear(), sessionDate.getMonth(), sessionDate.getDate());
+
+            if (sessionDay.getTime() === today.getTime()) {
+                groups.today.push(session);
+            } else if (sessionDay.getTime() === yesterday.getTime()) {
+                groups.yesterday.push(session);
+            } else if (sessionDay >= sevenDaysAgo) {
+                groups.lastSevenDays.push(session);
+            } else {
+                groups.older.push(session);
+            }
+        });
+
+        return groups;
+    }
+
+    /**
+     * Obtiene la etiqueta para un grupo de fecha
+     * @param {string} groupName Nombre del grupo
+     * @returns {string}
+     */
+    getGroupLabel(groupName) {
+        const labels = {
+            today: 'Hoy',
+            yesterday: 'Ayer',
+            lastSevenDays: 'Últimos 7 días',
+            older: 'Anteriores'
+        };
+        return labels[groupName] || groupName;
+    }
+
+    /**
+     * Renderiza la lista de sesiones agrupadas por fecha
      * @param {Array} sessions Lista de sesiones
      */
-    renderSessions(sessions) {
+    renderSessionsGrouped(sessions) {
         if (!this.sessionsList) return;
 
         if (sessions.length === 0) {
             this.sessionsList.innerHTML = `
-                <div class="empty-state">
+                <div class="empty-state-sidebar">
                     <p>No hay sesiones aún</p>
-                    <button id="create-first-session" class="btn-primary">
+                    <button id="create-first-session" class="btn-new-session">
                         Crear primera sesión
                     </button>
                 </div>
@@ -101,16 +159,21 @@ export class SidebarManager {
             return;
         }
 
-        this.sessionsList.innerHTML = sessions.map(session => `
-            <div class="session-item ${session.id_ === this.currentSessionId ? 'active' : ''}" 
-                 data-session-id="${session.id_}">
-                <div class="session-title">${this.escapeHtml(session.title)}</div>
-                <div class="session-meta">
-                    <span class="session-model">${this.getModelDisplayName(session.model_id)}</span>
-                    <span class="session-date">${this.formatDate(session.updated_at)}</span>
+        const groups = this.groupSessionsByDate(sessions);
+        let html = '';
+
+        for (const [groupName, groupSessions] of Object.entries(groups)) {
+            if (groupSessions.length === 0) continue;
+
+            html += `
+                <div class="sessions-group">
+                    <div class="group-label">${this.getGroupLabel(groupName)}</div>
+                    ${groupSessions.map(session => this.renderSessionItem(session)).join('')}
                 </div>
-            </div>
-        `).join('');
+            `;
+        }
+
+        this.sessionsList.innerHTML = html;
 
         // Agregar listeners de click a cada sesión
         this.sessionsList.querySelectorAll('.session-item').forEach(item => {
@@ -119,6 +182,35 @@ export class SidebarManager {
                 this.selectSession(sessionId);
             });
         });
+    }
+
+    /**
+     * Renderiza un item de sesión individual
+     * @param {Object} session Sesión
+     * @returns {string} HTML del item
+     */
+    renderSessionItem(session) {
+        const isActive = session.id_ === this.currentSessionId ? 'active' : '';
+        const modelDisplay = this.getModelDisplayName(session.model_id);
+        const dateDisplay = this.formatDate(session.updated_at);
+
+        return `
+            <div class="session-item ${isActive}" data-session-id="${session.id_}">
+                <div class="session-title">${this.escapeHtml(session.title)}</div>
+                <div class="session-meta">
+                    <span class="session-model">${this.escapeHtml(modelDisplay)}</span>
+                    <span class="session-date">${dateDisplay}</span>
+                </div>
+            </div>
+        `;
+    }
+
+    /**
+     * Renderiza la lista de sesiones en el sidebar (método legacy)
+     * @param {Array} sessions Lista de sesiones
+     */
+    renderSessions(sessions) {
+        this.renderSessionsGrouped(sessions);
     }
 
     /**
@@ -132,7 +224,7 @@ export class SidebarManager {
         clearTimeout(this.searchTimeout);
         this.searchTimeout = setTimeout(() => {
             if (query.length < 2) {
-                this.renderSessions(this.sessions);
+                this.renderSessionsGrouped(this.sessions);
                 return;
             }
 
@@ -141,7 +233,7 @@ export class SidebarManager {
                 (session.meta && session.meta.toLowerCase().includes(query))
             );
 
-            this.renderSessions(filtered);
+            this.renderSessionsGrouped(filtered);
         }, this.config.searchDebounce);
     }
 
@@ -155,7 +247,7 @@ export class SidebarManager {
         this.currentSessionId = sessionId;
         
         // Actualizar UI
-        this.renderSessions(this.sessions);
+        this.renderSessionsGrouped(this.sessions);
 
         // Navegar a la sesión (cambiar URL o disparar evento)
         window.dispatchEvent(new CustomEvent('session-selected', {
@@ -164,6 +256,12 @@ export class SidebarManager {
 
         // Guardar en localStorage
         localStorage.setItem('currentSessionId', sessionId.toString());
+
+        // En móvil, cerrar el sidebar al seleccionar
+        if (window.innerWidth <= 768) {
+            this.sidebarElement?.classList.remove('open');
+            document.getElementById('sidebar-backdrop')?.classList.remove('visible');
+        }
     }
 
     /**
@@ -244,7 +342,7 @@ export class SidebarManager {
         } else if (diffDays === 1) {
             return 'Ayer';
         } else if (diffDays < 7) {
-            return `${diffDays} días`;
+            return `hace ${diffDays}d`;
         } else {
             return date.toLocaleDateString('es-ES', { 
                 day: 'numeric', 
@@ -288,7 +386,7 @@ export class SidebarManager {
         const session = this.sessions.find(s => s.id_ === sessionId);
         if (session) {
             session.title = newTitle;
-            this.renderSessions(this.sessions);
+            this.renderSessionsGrouped(this.sessions);
         }
     }
 
@@ -317,7 +415,7 @@ export class SidebarManager {
 
             // Remover de la lista local
             this.sessions = this.sessions.filter(s => s.id_ !== sessionId);
-            this.renderSessions(this.sessions);
+            this.renderSessionsGrouped(this.sessions);
 
             // Si era la sesión actual, limpiar
             if (sessionId === this.currentSessionId) {

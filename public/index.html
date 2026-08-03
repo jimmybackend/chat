@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Chat Assistant</title>
     
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
     <!-- Highlight.js CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css">
     
@@ -16,24 +21,47 @@
         <!-- Sidebar -->
         <aside id="chat-sidebar">
             <div class="sidebar-header">
-                <input 
-                    type="text" 
-                    id="session-search" 
-                    placeholder="Buscar sesiones..."
-                    autocomplete="off"
-                >
-                <button id="new-session-btn">+ Nueva sesión</button>
+                <button id="new-session-btn" class="btn-new-session">
+                    <svg class="icon icon-plus" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M8 3.5V12.5M3.5 8H12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    Nueva conversación
+                </button>
+                <div class="search-container">
+                    <svg class="icon icon-search" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1"/>
+                        <path d="M10 10L12.5 12.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+                    </svg>
+                    <input 
+                        type="text" 
+                        id="session-search" 
+                        placeholder="Buscar..."
+                        autocomplete="off"
+                    >
+                </div>
             </div>
             <div id="sessions-list">
                 <!-- Las sesiones se cargan dinámicamente -->
             </div>
+            <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle sidebar">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M7.5 5L12.5 10L7.5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
         </aside>
 
         <!-- Área principal de chat -->
         <main class="chat-main">
             <!-- Header -->
             <header class="chat-header">
-                <h1 class="chat-title" id="chat-title">Nueva conversación</h1>
+                <div class="header-left">
+                    <button id="sidebar-toggle-mobile" class="sidebar-toggle-mobile" aria-label="Open sidebar">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3.33337 5H16.6667M3.33337 10H16.6667M3.33337 15H16.6667" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                    <h1 class="chat-title" id="chat-title" contenteditable="true">Nueva conversación</h1>
+                </div>
                 <select id="model-selector" class="model-selector">
                     <option value="anthropic.claude-3-5-sonnet-20241022-v2:0">Claude 3.5 Sonnet v2</option>
                     <option value="anthropic.claude-3-opus-20240229-v1:0">Claude 3 Opus</option>
@@ -45,28 +73,75 @@
 
             <!-- Contenedor de mensajes -->
             <div id="messages-container">
-                <!-- Los mensajes se agregan dinámicamente -->
-                <div class="message assistant">
-                    <div class="message-avatar">🤖</div>
-                    <div class="message-content">
-                        <p>¡Hola! Soy tu asistente de IA. ¿En qué puedo ayudarte hoy?</p>
+                <!-- Empty state -->
+                <div id="empty-state" class="empty-state">
+                    <div class="empty-state-icon">
+                        <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="24" cy="24" r="20" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                            <path d="M18 24L22 28L30 20" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <h2 class="empty-state-title">¿En qué puedo ayudarte?</h2>
+                    <p class="empty-state-subtitle">Soy tu asistente de IA. Pregúntame lo que necesites.</p>
+                    <div id="chat-suggestions" class="chat-suggestions">
+                        <button class="suggestion-chip" data-prompt="Explícame un concepto complejo de forma simple">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M2.33337 7H11.6667M2.33337 3.5H8.16671M2.33337 10.5H9.33337" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+                            </svg>
+                            Explica un concepto complejo
+                        </button>
+                        <button class="suggestion-chip" data-prompt="Ayúdame a escribir código para">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M5.25 10.5L1.75 7L5.25 3.5M8.75 3.5L12.25 7L8.75 10.5" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Ayuda con código
+                        </button>
+                        <button class="suggestion-chip" data-prompt="Resume el siguiente texto:">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M3.5 3.5H10.5M3.5 7H10.5M3.5 10.5H7" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+                            </svg>
+                            Resume un texto
+                        </button>
+                        <button class="suggestion-chip" data-prompt="Dame ideas creativas para">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M7 1.16699V3.5M7 10.5V12.8337M12.8334 7H10.5M3.5 7H1.16669M11.1837 2.81631L9.53571 4.46431M4.46431 9.53571L2.81631 11.1837M11.1837 11.1837L9.53571 9.53571M4.46431 4.46431L2.81631 2.81631" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+                            </svg>
+                            Ideas creativas
+                        </button>
                     </div>
                 </div>
+                <!-- Los mensajes se agregan dinámicamente -->
             </div>
 
             <!-- Área de input -->
-            <div class="input-area">
-                <div class="input-wrapper">
-                    <textarea 
-                        id="message-input" 
-                        placeholder="Escribe tu mensaje... (Enter para enviar, Shift+Enter para nueva línea)"
-                        rows="1"
-                    ></textarea>
-                    <button id="send-button">Enviar</button>
+            <div class="input-area-wrapper">
+                <div class="input-container">
+                    <div class="input-card">
+                        <button id="attach-button" class="attach-button" aria-label="Adjuntar archivo">
+                            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M10.125 3.375V10.875C10.125 12.1176 11.1324 13.125 12.375 13.125C13.6176 13.125 14.625 12.1176 14.625 10.875V4.125C14.625 2.26104 13.114 0.75 11.25 0.75C9.38604 0.75 7.875 2.26104 7.875 4.125V11.625C7.875 14.3174 10.0576 16.5 12.75 16.5C15.4424 16.5 17.625 14.3174 17.625 11.625V4.875C17.625 2.59382 15.7812 0.75 13.5 0.75C11.2188 0.75 9.375 2.59382 9.375 4.875V12.375C9.375 13.2034 10.0466 13.875 10.875 13.875C11.7034 13.875 12.375 13.2034 12.375 12.375V5.625" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                        <textarea 
+                            id="message-input" 
+                            placeholder="Escribe un mensaje..."
+                            rows="1"
+                        ></textarea>
+                        <button id="send-button" aria-label="Enviar mensaje">
+                            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M1.875 9L16.125 1.5L12 16.5L9 9.75L1.875 9Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M1.875 9L9 9.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="input-hint">Enter para enviar · Shift+Enter para nueva línea</p>
                 </div>
             </div>
         </main>
     </div>
+
+    <!-- Backdrop para móvil -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
 
     <!-- Scripts como módulos ES6 -->
     <script type="module">
@@ -98,6 +173,8 @@
             chat.updateConfig({ sessionId: e.detail.sessionId });
             document.getElementById('chat-title').textContent = `Sesión ${e.detail.sessionId}`;
             chat.clearMessages();
+            // Ocultar empty state cuando hay sesión
+            document.getElementById('empty-state').style.display = 'none';
             // TODO: Cargar mensajes históricos de la sesión
         });
 
@@ -111,6 +188,56 @@
         messageInput.addEventListener('input', function() {
             this.style.height = 'auto';
             this.style.height = Math.min(this.scrollHeight, 200) + 'px';
+            
+            // Mostrar/ocultar hint basado en contenido
+            const hint = document.querySelector('.input-hint');
+            if (this.value.trim()) {
+                hint.style.opacity = '0';
+            } else {
+                hint.style.opacity = '1';
+            }
+        });
+
+        // Toggle sidebar en desktop
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const chatSidebar = document.getElementById('chat-sidebar');
+        
+        sidebarToggle?.addEventListener('click', () => {
+            chatSidebar.classList.toggle('collapsed');
+        });
+
+        // Toggle sidebar en móvil
+        const sidebarToggleMobile = document.getElementById('sidebar-toggle-mobile');
+        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+        
+        sidebarToggleMobile?.addEventListener('click', () => {
+            chatSidebar.classList.add('open');
+            sidebarBackdrop.classList.add('visible');
+        });
+
+        sidebarBackdrop?.addEventListener('click', () => {
+            chatSidebar.classList.remove('open');
+            sidebarBackdrop.classList.remove('visible');
+        });
+
+        // Sugerencias clickeables
+        document.querySelectorAll('.suggestion-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const prompt = chip.dataset.prompt;
+                if (prompt) {
+                    messageInput.value = prompt;
+                    messageInput.focus();
+                    // Disparar evento de input para auto-resize
+                    messageInput.dispatchEvent(new Event('input'));
+                }
+            });
+        });
+
+        // Hacer editable el título del chat
+        const chatTitle = document.getElementById('chat-title');
+        chatTitle?.addEventListener('blur', () => {
+            // Guardar título si es necesario
+            console.log('Título actualizado:', chatTitle.textContent);
         });
     </script>
 </body>
