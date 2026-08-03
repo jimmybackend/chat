@@ -1,66 +1,9 @@
 ```
-# Dependencies
-node_modules/
+# Migration files (if auto-generated)
+*.sql
+!backend/migrations/*.sql
 
-# PHP specific
-vendor/
-composer.lock
-
-# Environment
-.env
-.env.local
-.env.*
-
-# Logs
-*.log
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Build artifacts
-dist/
-build/
-*.tmp
-
-# Cache
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-
-# Testing
-.coverage
-coverage/
-htmlcov/
-
-# Compression
-*.zip
-*.gz
-*.tar
-*.tgz
-*.bz2
-*.xz
-*.7z
-*.rar
-*.zst
-*.lz4
-*.lzh
-*.cab
-*.arj
-*.rpm
-*.deb
-*.Z
-*.lz
-*.lzo
-*.tar.gz
-*.tar.bz2
-*.tar.xz
-*.tar.zst
+# Database migration artifacts
+backend/migrations/*.log
+backend/migrations/*.tmp
 ```
