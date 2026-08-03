@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat Assistant</title>
+    
+    <!-- Highlight.js CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/github-dark.min.css">
+    
+    <!-- Estilos propios -->
+    <link rel="stylesheet" href="/public/assets/css/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside id="chat-sidebar">
+            <div class="sidebar-header">
+                <input 
+                    type="text" 
+                    id="session-search" 
+                    placeholder="Buscar sesiones..."
+                    autocomplete="off"
+                >
+                <button id="new-session-btn">+ Nueva sesión</button>
+            </div>
+            <div id="sessions-list">
+                <!-- Las sesiones se cargan dinámicamente -->
+            </div>
+        </aside>
+
+        <!-- Área principal de chat -->
+        <main class="chat-main">
+            <!-- Header -->
+            <header class="chat-header">
+                <h1 class="chat-title" id="chat-title">Nueva conversación</h1>
+                <select id="model-selector" class="model-selector">
+                    <option value="anthropic.claude-3-5-sonnet-20241022-v2:0">Claude 3.5 Sonnet v2</option>
+                    <option value="anthropic.claude-3-opus-20240229-v1:0">Claude 3 Opus</option>
+                    <option value="anthropic.claude-3-sonnet-20240229-v1:0" selected>Claude 3 Sonnet</option>
+                    <option value="anthropic.claude-3-haiku-20240307-v1:0">Claude 3 Haiku</option>
+                    <option value="amazon.titan-text-premier-v1:0">Titan Text Premier</option>
+                </select>
+            </header>
+
+            <!-- Contenedor de mensajes -->
+            <div id="messages-container">
+                <!-- Los mensajes se agregan dinámicamente -->
+                <div class="message assistant">
+                    <div class="message-avatar">🤖</div>
+                    <div class="message-content">
+                        <p>¡Hola! Soy tu asistente de IA. ¿En qué puedo ayudarte hoy?</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Área de input -->
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <textarea 
+                        id="message-input" 
+                        placeholder="Escribe tu mensaje... (Enter para enviar, Shift+Enter para nueva línea)"
+                        rows="1"
+                    ></textarea>
+                    <button id="send-button">Enviar</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts como módulos ES6 -->
+    <script type="module">
+        import { ChatManager } from '/public/assets/js/chat.js';
+        import { SidebarManager } from '/public/assets/js/sidebar.js';
+
+        // Inicializar sidebar
+        const sidebar = new SidebarManager({
+            endpoint: '/backend/api/sessions.php'
+        });
+
+        // Inicializar chat manager
+        const chat = new ChatManager({
+            sessionId: localStorage.getItem('currentSessionId') || null,
+            userId: 1, // TODO: Obtener de sesión real
+            modelId: 'anthropic.claude-3-sonnet-20240229-v1:0',
+            endpoint: '/backend/api/chat/stream.php'
+        });
+
+        // Configurar UI del chat
+        chat.setupUI(
+            document.getElementById('messages-container'),
+            document.getElementById('message-input'),
+            document.getElementById('send-button')
+        );
+
+        // Escuchar eventos del sidebar
+        window.addEventListener('session-selected', (e) => {
+            chat.updateConfig({ sessionId: e.detail.sessionId });
+            document.getElementById('chat-title').textContent = `Sesión ${e.detail.sessionId}`;
+            chat.clearMessages();
+            // TODO: Cargar mensajes históricos de la sesión
+        });
+
+        // Actualizar modelo seleccionado
+        document.getElementById('model-selector').addEventListener('change', (e) => {
+            chat.updateConfig({ modelId: e.target.value });
+        });
+
+        // Auto-resize del textarea
+        const messageInput = document.getElementById('message-input');
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 200) + 'px';
+        });
+    </script>
+</body>
+</html>
