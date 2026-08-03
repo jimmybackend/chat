@@ -73,6 +73,40 @@ export class ChatManager {
                 }
             });
         }
+
+        // Ocultar empty state cuando hay foco en el input
+        this.setupEmptyState();
+    }
+
+    /**
+     * Configura el empty state con sugerencias
+     */
+    setupEmptyState() {
+        const emptyState = document.getElementById('empty-state');
+        if (!emptyState) return;
+
+        // Escuchar cambios en el input para ocultar/mostrar empty state
+        if (this.inputElement) {
+            this.inputElement.addEventListener('input', () => {
+                if (this.inputElement.value.trim()) {
+                    emptyState.style.display = 'none';
+                } else if (this.messagesContainer.querySelectorAll('.message').length === 0) {
+                    emptyState.style.display = 'flex';
+                }
+            });
+        }
+
+        // Manejar clicks en las sugerencias
+        document.querySelectorAll('.suggestion-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const prompt = chip.dataset.prompt;
+                if (prompt && this.inputElement) {
+                    this.inputElement.value = prompt;
+                    this.inputElement.focus();
+                    this.inputElement.dispatchEvent(new Event('input'));
+                }
+            });
+        });
     }
 
     /**
@@ -90,9 +124,16 @@ export class ChatManager {
             return;
         }
 
+        // Ocultar empty state
+        const emptyState = document.getElementById('empty-state');
+        if (emptyState) {
+            emptyState.style.display = 'none';
+        }
+
         // Limpiar input si se usó
         if (this.inputElement && !customMessage) {
             this.inputElement.value = '';
+            this.inputElement.style.height = 'auto';
         }
 
         // Agregar mensaje del usuario a la UI
@@ -145,8 +186,19 @@ export class ChatManager {
 
         const contentElement = lastMessage.querySelector('.message-content');
         if (contentElement) {
+            // Remover cursor parpadeante si existe
+            const existingCursor = contentElement.querySelector('.streaming-cursor');
+            if (existingCursor) {
+                existingCursor.remove();
+            }
+
             // Renderizar markdown con el contenido acumulado
             renderMarkdownToElement(contentElement, data.accumulated || data.content);
+
+            // Agregar cursor parpadeante al final
+            const cursor = document.createElement('span');
+            cursor.className = 'streaming-cursor';
+            contentElement.appendChild(cursor);
             
             // Auto-scroll hacia abajo
             this.scrollToBottom();
@@ -176,6 +228,9 @@ export class ChatManager {
         this.setStreamingState(false);
         this.hideThinkingIndicator();
 
+        // Remover cursor parpadeante
+        this.removeStreamingCursor();
+
         // Mostrar mensaje de error en la UI
         this.appendMessage('system', `Error: ${data.error?.message || 'Error desconocido'}`);
     }
@@ -190,10 +245,23 @@ export class ChatManager {
         this.setStreamingState(false);
         this.hideThinkingIndicator();
 
+        // Remover cursor parpadeante
+        this.removeStreamingCursor();
+
         // Actualizar metadatos si están disponibles
         if (data.usage) {
             console.log('Token usage:', data.usage);
         }
+    }
+
+    /**
+     * Remueve el cursor parpadeante de todos los mensajes
+     */
+    removeStreamingCursor() {
+        if (!this.messagesContainer) return;
+        
+        const cursors = this.messagesContainer.querySelectorAll('.streaming-cursor');
+        cursors.forEach(cursor => cursor.remove());
     }
 
     /**
@@ -209,27 +277,64 @@ export class ChatManager {
         messageEl.className = `message ${role}`;
         messageEl.dataset.role = role;
 
-        const avatarEl = document.createElement('div');
-        avatarEl.className = 'message-avatar';
-        avatarEl.textContent = role === 'user' ? '👤' : role === 'assistant' ? '🤖' : '⚙️';
+        // Avatar solo para assistant
+        if (role === 'assistant') {
+            const avatarEl = document.createElement('div');
+            avatarEl.className = 'message-avatar';
+            avatarEl.textContent = '🤖';
+            messageEl.appendChild(avatarEl);
 
-        const contentEl = document.createElement('div');
-        contentEl.className = 'message-content';
-        
-        if (role === 'system') {
+            // Contenedor del contenido
+            const contentWrapper = document.createElement('div');
+            contentWrapper.className = 'message-content-wrapper';
+            contentWrapper.style.flex = '1';
+            contentWrapper.style.minWidth = '0';
+
+            // Nombre del asistente
+            const nameEl = document.createElement('div');
+            nameEl.className = 'message-assistant-name';
+            nameEl.innerHTML = `
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1"/>
+                    <path d="M6 3.5V6M6 8.5H6.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                Claude
+            `;
+            contentWrapper.appendChild(nameEl);
+
+            // Contenido
+            const contentEl = document.createElement('div');
+            contentEl.className = 'message-content';
+            
+            if (role === 'system') {
+                contentEl.textContent = content;
+                contentEl.classList.add('system-message');
+            } else if (content) {
+                renderMarkdownToElement(contentEl, content);
+            }
+
+            contentWrapper.appendChild(contentEl);
+            messageEl.appendChild(contentWrapper);
+        } else if (role === 'user') {
+            const contentEl = document.createElement('div');
+            contentEl.className = 'message-content';
             contentEl.textContent = content;
-            contentEl.classList.add('system-message');
-        } else if (content) {
-            renderMarkdownToElement(contentEl, content);
+            messageEl.appendChild(contentEl);
+        } else {
+            // System message
+            const contentEl = document.createElement('div');
+            contentEl.className = 'message-content system-message';
+            contentEl.textContent = content;
+            messageEl.appendChild(contentEl);
         }
 
         const metaEl = document.createElement('div');
         metaEl.className = 'message-meta';
         metaEl.innerHTML = `<span class="timestamp">${new Date().toLocaleTimeString()}</span>`;
 
-        messageEl.appendChild(avatarEl);
-        messageEl.appendChild(contentEl);
-        messageEl.appendChild(metaEl);
+        if (role !== 'system') {
+            messageEl.appendChild(metaEl);
+        }
 
         this.messagesContainer.appendChild(messageEl);
         this.scrollToBottom();
@@ -271,8 +376,13 @@ export class ChatManager {
         indicatorEl.className = 'message assistant thinking';
         indicatorEl.id = 'thinking-indicator';
         indicatorEl.innerHTML = `
-            <div class="message-avatar">🤖</div>
-            <div class="message-content">
+            <div class="message-avatar">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <circle cx="7" cy="7" r="6" stroke="white" stroke-width="1"/>
+                    <path d="M7 4V7M7 10H7.01" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div class="thinking-indicator">
                 <div class="thinking-dots">
                     <span></span><span></span><span></span>
                 </div>
@@ -303,7 +413,6 @@ export class ChatManager {
         }
         if (this.sendButton) {
             this.sendButton.disabled = isStreaming;
-            this.sendButton.textContent = isStreaming ? 'Enviando...' : 'Enviar';
         }
     }
 
@@ -321,7 +430,13 @@ export class ChatManager {
      */
     clearMessages() {
         if (this.messagesContainer) {
+            // Mantener solo el empty state
+            const emptyState = document.getElementById('empty-state');
             this.messagesContainer.innerHTML = '';
+            if (emptyState) {
+                this.messagesContainer.appendChild(emptyState);
+                emptyState.style.display = 'flex';
+            }
         }
     }
 
