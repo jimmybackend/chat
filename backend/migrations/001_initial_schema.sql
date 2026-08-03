@@ -79,7 +79,7 @@ CREATE TABLE chat_sessions (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     
     title VARCHAR(255) NOT NULL DEFAULT 'Nueva conversación',
-    model VARCHAR(100) NOT NULL,
+    model VARCHAR(100) NOT NULL REFERENCES model_configs(name),
     
     -- Overrides de preferencias a nivel sesión
     custom_system_prompt TEXT,
@@ -106,10 +106,9 @@ CREATE TABLE messages (
     status message_status NOT NULL DEFAULT 'complete',
     
     -- Metadata del contrato JSON
-    model VARCHAR(100),
+    model VARCHAR(100) REFERENCES model_configs(name),
     usage JSONB DEFAULT '{"input_tokens": 0, "output_tokens": 0}'::jsonb,
     tool_calls JSONB DEFAULT '[]'::jsonb,
-    attachments UUID[] DEFAULT ARRAY[]::UUID[],
     
     -- Tracking adicional
     error_message TEXT,
@@ -225,6 +224,16 @@ CREATE INDEX idx_attachments_session_id ON attachments(session_id);
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_projects_owner_id ON projects(owner_id);
 CREATE INDEX idx_projects_owner_archived ON projects(owner_id, is_archived);
+
+-- ============================================
+-- 009b: Índices GIN para Full-Text Search (Español)
+-- ============================================
+
+-- Full-text search en mensajes (content)
+CREATE INDEX idx_messages_content_fts ON messages USING GIN (to_tsvector('spanish', content));
+
+-- Full-text search en sesiones (title)
+CREATE INDEX idx_chat_sessions_title_fts ON chat_sessions USING GIN (to_tsvector('spanish', title));
 
 -- ============================================
 -- 010: Trigger para actualizar updated_at
