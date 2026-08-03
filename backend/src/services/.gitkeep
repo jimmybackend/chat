@@ -1,5 +1,0 @@
-# Services directory - se implementarán en Fase B
-# - ChatService: Orquestación de LLMs, streaming, tool calling
-# - FileService: Upload a S3, procesamiento de archivos, OCR
-# - GitHubService: Integración con API de GitHub
-# - SearchService: Búsqueda full-text y semántica
