@@ -1,9 +1,1 @@
-```
-# Migration files (if auto-generated)
-*.sql
-!backend/migrations/*.sql
-
-# Database migration artifacts
-backend/migrations/*.log
-backend/migrations/*.tmp
-```
+(empty)
