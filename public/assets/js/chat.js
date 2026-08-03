@@ -96,8 +96,8 @@ export class ChatManager {
             });
         }
 
-        // Manejar clicks en las sugerencias
-        document.querySelectorAll('.suggestion-chip').forEach(chip => {
+        // Manejar clicks en las sugerencias - usar clase .chip en lugar de .suggestion-chip
+        document.querySelectorAll('.chip').forEach(chip => {
             chip.addEventListener('click', () => {
                 const prompt = chip.dataset.prompt;
                 if (prompt && this.inputElement) {
@@ -154,7 +154,7 @@ export class ChatManager {
 
         // Crear mensaje placeholder del asistente
         const assistantMessageEl = this.appendMessage('assistant', '');
-        const contentElement = assistantMessageEl.querySelector('.message-content');
+        const contentElement = assistantMessageEl.querySelector('.message-body');
 
         try {
             await streamingClient.start({
@@ -184,7 +184,7 @@ export class ChatManager {
         const lastMessage = this.messagesContainer.querySelector('.message.assistant:last-child');
         if (!lastMessage) return;
 
-        const contentElement = lastMessage.querySelector('.message-content');
+        const contentElement = lastMessage.querySelector('.message-body');
         if (contentElement) {
             // Remover cursor parpadeante si existe
             const existingCursor = contentElement.querySelector('.streaming-cursor');
@@ -265,7 +265,7 @@ export class ChatManager {
     }
 
     /**
-     * Agrega un mensaje a la UI
+     * Agrega un mensaje a la UI - DISEÑO PREMIUM SIN BURBUJAS
      * @param {string} role Rol del mensaje ('user', 'assistant', 'system')
      * @param {string} content Contenido del mensaje
      * @returns {HTMLElement} Elemento del mensaje creado
@@ -273,67 +273,73 @@ export class ChatManager {
     appendMessage(role, content) {
         if (!this.messagesContainer) return;
 
-        const messageEl = document.createElement('div');
+        const messageEl = document.createElement('article');
         messageEl.className = `message ${role}`;
         messageEl.dataset.role = role;
 
-        // Avatar solo para assistant
         if (role === 'assistant') {
-            const avatarEl = document.createElement('div');
-            avatarEl.className = 'message-avatar';
-            avatarEl.textContent = '🤖';
-            messageEl.appendChild(avatarEl);
-
-            // Contenedor del contenido
-            const contentWrapper = document.createElement('div');
-            contentWrapper.className = 'message-content-wrapper';
-            contentWrapper.style.flex = '1';
-            contentWrapper.style.minWidth = '0';
-
-            // Nombre del asistente
-            const nameEl = document.createElement('div');
-            nameEl.className = 'message-assistant-name';
-            nameEl.innerHTML = `
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1"/>
-                    <path d="M6 3.5V6M6 8.5H6.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
-                Claude
+            // Header con avatar minimalista
+            const headerEl = document.createElement('div');
+            headerEl.className = 'message-header';
+            headerEl.innerHTML = `
+                <div class="assistant-avatar">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.2"/>
+                        <path d="M8 5V8L10 9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <span class="assistant-name">Claude</span>
             `;
-            contentWrapper.appendChild(nameEl);
+            messageEl.appendChild(headerEl);
 
-            // Contenido
-            const contentEl = document.createElement('div');
-            contentEl.className = 'message-content';
+            // Body del mensaje con markdown
+            const bodyEl = document.createElement('div');
+            bodyEl.className = 'message-body';
             
-            if (role === 'system') {
-                contentEl.textContent = content;
-                contentEl.classList.add('system-message');
-            } else if (content) {
-                renderMarkdownToElement(contentEl, content);
+            if (content) {
+                renderMarkdownToElement(bodyEl, content);
             }
+            
+            messageEl.appendChild(bodyEl);
 
-            contentWrapper.appendChild(contentEl);
-            messageEl.appendChild(contentWrapper);
+            // Actions (hover)
+            const actionsEl = document.createElement('div');
+            actionsEl.className = 'message-actions';
+            actionsEl.innerHTML = `
+                <button class="action-btn" title="Copiar">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1"/>
+                        <path d="M3 10H2C1.44772 10 1 9.55228 1 9V2C1 1.44772 1.44772 1 2 1H9C9.55228 1 10 1.44772 10 2V3" stroke="currentColor" stroke-width="1"/>
+                    </svg>
+                    Copiar
+                </button>
+                <button class="action-btn" title="Regenerar">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <path d="M1 7V3.8M1 3.8H4.8M12.5 5.5C12.5 5.5 11.5 3 8.5 2.5C5.5 2 2.5 4 2 7M13 7V10.2M13 10.2H9.2M1.5 8.5C1.5 8.5 2.5 11 5.5 11.5C8.5 12 11.5 10 12 7" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Regenerar
+                </button>
+                <button class="action-btn" title="Útil">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <path d="M7 10.5L8.5 7L12 7L9 4.5L10 1L7 3L4 1L5 4.5L2 7L5.5 7L7 10.5Z" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            `;
+            messageEl.appendChild(actionsEl);
+
         } else if (role === 'user') {
-            const contentEl = document.createElement('div');
-            contentEl.className = 'message-content';
-            contentEl.textContent = content;
-            messageEl.appendChild(contentEl);
-        } else {
-            // System message
-            const contentEl = document.createElement('div');
-            contentEl.className = 'message-content system-message';
-            contentEl.textContent = content;
-            messageEl.appendChild(contentEl);
-        }
+            // Mensaje del usuario - solo texto, sin burbuja
+            const bodyEl = document.createElement('div');
+            bodyEl.className = 'message-body';
+            bodyEl.textContent = content;
+            messageEl.appendChild(bodyEl);
 
-        const metaEl = document.createElement('div');
-        metaEl.className = 'message-meta';
-        metaEl.innerHTML = `<span class="timestamp">${new Date().toLocaleTimeString()}</span>`;
-
-        if (role !== 'system') {
-            messageEl.appendChild(metaEl);
+        } else if (role === 'system') {
+            // Mensaje del sistema
+            const bodyEl = document.createElement('div');
+            bodyEl.className = 'message-body system-message';
+            bodyEl.textContent = content;
+            messageEl.appendChild(bodyEl);
         }
 
         this.messagesContainer.appendChild(messageEl);
@@ -355,7 +361,7 @@ export class ChatManager {
 
         messageElements.forEach(el => {
             const role = el.dataset.role;
-            const contentEl = el.querySelector('.message-content');
+            const contentEl = el.querySelector('.message-body');
             const content = contentEl?.textContent || '';
 
             if (content.trim()) {
@@ -372,17 +378,20 @@ export class ChatManager {
     showThinkingIndicator() {
         if (!this.messagesContainer) return;
 
-        const indicatorEl = document.createElement('div');
+        const indicatorEl = document.createElement('article');
         indicatorEl.className = 'message assistant thinking';
         indicatorEl.id = 'thinking-indicator';
         indicatorEl.innerHTML = `
-            <div class="message-avatar">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <circle cx="7" cy="7" r="6" stroke="white" stroke-width="1"/>
-                    <path d="M7 4V7M7 10H7.01" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
+            <div class="message-header">
+                <div class="assistant-avatar">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.2"/>
+                        <path d="M8 5V8L10 9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <span class="assistant-name">Claude</span>
             </div>
-            <div class="thinking-indicator">
+            <div class="message-body">
                 <div class="thinking-dots">
                     <span></span><span></span><span></span>
                 </div>
