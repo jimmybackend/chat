@@ -1,162 +1,37 @@
 /**
- * Módulo de streaming SSE para conexiones con el backend
- * Maneja EventSource y reconexión automática
+ * Cliente de streaming para comunicación con el backend
+ * Maneja la conexión SSE y eventos del stream
  */
 
-export class StreamingClient {
-    /**
-     * @param {string} endpoint URL del endpoint de streaming
-     * @param {Object} options Configuración del stream
-     */
-    constructor(endpoint, options = {}) {
-        this.endpoint = endpoint;
-        this.options = {
-            reconnectInterval: 3000,
-            maxReconnects: 5,
-            ...options
-        };
-        
+class StreamingClient {
+    constructor() {
         this.eventSource = null;
-        this.reconnectAttempts = 0;
-        this.listeners = {
-            content: [],
-            status: [],
-            error: [],
-            complete: []
-        };
-        
-        this.fullContent = '';
+        this.listeners = {};
+        this.currentAbortController = null;
         this.isStreaming = false;
-    }
-
-    /**
-     * Inicia la conexión SSE
-     * @param {Object} requestData Datos a enviar en el POST
-     */
-    start(requestData) {
-        return new Promise((resolve, reject) => {
-            // Limpiar estado previo
-            this.fullContent = '';
-            this.isStreaming = true;
-            this.reconnectAttempts = 0;
-
-            // Crear conexión fetch para POST con streaming
-            fetch(this.endpoint, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'text/event-stream'
-                },
-                body: JSON.stringify(requestData)
-            })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-                }
-
-                const reader = response.body.getReader();
-                const decoder = new TextDecoder('utf-8');
-                let buffer = '';
-
-                const processStream = () => {
-                    reader.read().then(({ done, value }) => {
-                        if (done) {
-                            this.isStreaming = false;
-                            this.emit('complete', { 
-                                content: this.fullContent 
-                            });
-                            resolve({ content: this.fullContent });
-                            return;
-                        }
-
-                        // Decodificar chunk y procesar eventos SSE
-                        buffer += decoder.decode(value, { stream: true });
-                        const events = buffer.split('\n\n');
-                        buffer = events.pop() || '';
-
-                        events.forEach(eventText => {
-                            this.parseEvent(eventText);
-                        });
-
-                        processStream();
-                    }).catch(error => {
-                        this.isStreaming = false;
-                        reject(error);
-                        this.emit('error', { error });
-                    });
-                };
-
-                processStream();
-            })
-            .catch(error => {
-                this.isStreaming = false;
-                reject(error);
-                this.emit('error', { error });
-                
-                // Intentar reconectar
-                if (this.reconnectAttempts < this.options.maxReconnects) {
-                    setTimeout(() => {
-                        this.reconnectAttempts++;
-                        this.start(requestData);
-                    }, this.options.reconnectInterval);
-                }
-            });
-        });
-    }
-
-    /**
-     * Parsea un evento SSE crudo
-     * @param {string} eventText Texto del evento
-     */
-    parseEvent(eventText) {
-        const lines = eventText.split('\n');
-        let eventType = 'message';
-        let data = null;
-
-        lines.forEach(line => {
-            if (line.startsWith('event:')) {
-                eventType = line.slice(6).trim();
-            } else if (line.startsWith('data:')) {
-                try {
-                    data = JSON.parse(line.slice(5).trim());
-                } catch (e) {
-                    data = line.slice(5).trim();
-                }
-            }
-        });
-
-        if (data) {
-            this.emit(eventType, data);
-
-            // Acumular contenido si es un evento de contenido
-            if (eventType === 'content' && data.content) {
-                this.fullContent += data.content;
-            }
-        }
     }
 
     /**
      * Registra un listener para un tipo de evento
      * @param {string} event Tipo de evento ('content', 'status', 'error', 'complete')
-     * @param {Function} callback Función a ejecutar
+     * @param {Function} callback Función callback
      */
     on(event, callback) {
-        if (this.listeners[event]) {
-            this.listeners[event].push(callback);
+        if (!this.listeners[event]) {
+            this.listeners[event] = [];
         }
-        return this;
+        this.listeners[event].push(callback);
     }
 
     /**
-     * Elimina un listener
+     * Remueve un listener
      * @param {string} event Tipo de evento
-     * @param {Function} callback Función a eliminar
+     * @param {Function} callback Función callback a remover
      */
     off(event, callback) {
         if (this.listeners[event]) {
             this.listeners[event] = this.listeners[event].filter(cb => cb !== callback);
         }
-        return this;
     }
 
     /**
@@ -166,26 +41,151 @@ export class StreamingClient {
      */
     emit(event, data) {
         if (this.listeners[event]) {
-            this.listeners[event].forEach(callback => callback(data));
+            this.listeners[event].forEach(callback => {
+                try {
+                    callback(data);
+                } catch (error) {
+                    console.error(`Error in ${event} listener:`, error);
+                }
+            });
         }
     }
 
     /**
-     * Detiene la conexión actual
+     * Inicia una nueva conexión de streaming
+     * @param {Object} params Parámetros del stream
+     * @param {number} params.session_id ID de la sesión
+     * @param {number} params.user_id ID del usuario
+     * @param {string} params.model_id ID del modelo
+     * @param {Array} params.messages Historial de mensajes
+     * @param {Object} params.options Opciones adicionales
      */
-    stop() {
-        this.isStreaming = false;
-        this.reconnectAttempts = this.options.maxReconnects;
+    async start({ session_id, user_id, model_id, messages, options = {} }) {
+        // Cancelar stream anterior si existe
+        this.stop();
+
+        this.isStreaming = true;
+        this.currentAbortController = new AbortController();
+        
+        let accumulatedContent = '';
+
+        try {
+            const response = await fetch('/backend/api/chat/stream.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    session_id,
+                    user_id,
+                    model_id,
+                    messages,
+                    options: {
+                        temperature: 0.7,
+                        max_tokens: 4096,
+                        ...options
+                    }
+                }),
+                signal: this.currentAbortController.signal
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            if (!response.body) {
+                throw new Error('ReadableStream not supported');
+            }
+
+            this.emit('status', { status: 'started' });
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+
+            while (true) {
+                const { done, value } = await reader.read();
+                
+                if (done) {
+                    break;
+                }
+
+                const chunk = decoder.decode(value, { stream: true });
+                const lines = chunk.split('\n');
+
+                for (const line of lines) {
+                    if (line.startsWith('data: ')) {
+                        try {
+                            const data = JSON.parse(line.slice(6));
+                            
+                            if (data.type === 'content' && data.content) {
+                                accumulatedContent += data.content;
+                                this.emit('content', { 
+                                    content: data.content,
+                                    accumulated: accumulatedContent 
+                                });
+                            } else if (data.type === 'usage') {
+                                this.emit('complete', { usage: data.usage });
+                            } else if (data.type === 'error') {
+                                this.emit('error', { error: data });
+                            }
+                        } catch (e) {
+                            // Ignorar líneas que no son JSON válido
+                            console.warn('Failed to parse SSE data:', line);
+                        }
+                    }
+                }
+            }
+
+            // Stream completado exitosamente
+            this.emit('complete', { 
+                accumulated: accumulatedContent,
+                finished: true 
+            });
+
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                // Cancelado intencionalmente
+                this.emit('status', { status: 'aborted' });
+            } else {
+                console.error('Streaming error:', error);
+                this.emit('error', { 
+                    error: {
+                        message: error.message || 'Error desconocido',
+                        type: error.name
+                    }
+                });
+            }
+        } finally {
+            this.isStreaming = false;
+            this.currentAbortController = null;
+        }
     }
 
     /**
-     * Obtiene el contenido acumulado hasta el momento
-     * @returns {string}
+     * Detiene el stream actual
      */
-    getContent() {
-        return this.fullContent;
+    stop() {
+        if (this.currentAbortController) {
+            this.currentAbortController.abort();
+            this.currentAbortController = null;
+        }
+        
+        if (this.eventSource) {
+            this.eventSource.close();
+            this.eventSource = null;
+        }
+        
+        this.isStreaming = false;
+    }
+
+    /**
+     * Verifica si hay un stream activo
+     * @returns {boolean}
+     */
+    isActive() {
+        return this.isStreaming;
     }
 }
 
-// Exportar instancia singleton para uso global
-export const streamingClient = new StreamingClient('/backend/api/chat/stream.php');
+// Exportar instancia singleton
+export const streamingClient = new StreamingClient();
