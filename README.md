@@ -1,320 +1,466 @@
-# AI Chat Platform - Arquitectura y Diseño
+# AI Chat Platform - PHP Native Edition
+
+![PHP 8.x](https://img.shields.io/badge/PHP-8.x-777BB4?logo=php&logoColor=white)
+![MySQL 8](https://img.shields.io/badge/MySQL-8-00758F?logo=mysql&logoColor=white)
+![Vanilla JS](https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?logo=javascript&logoColor=black)
+![AWS Bedrock](https://img.shields.io/badge/AWS-Bedrock-FF9900?logo=amazonaws&logoColor=white)
+![SSE Streaming](https://img.shields.io/badge/SSE-Streaming-4285F4)
+
+Plataforma de chat con IA multi-modelo construida sin frameworks pesados. Calidad producto (nivel ChatGPT/Claude.ai) usando stack nativo: **PHP puro + JavaScript Vanilla + MySQL 8**.
+
+---
 
 ## 📋 Resumen Ejecutivo
 
-Plataforma web de chat con IA de calidad producto (nivel ChatGPT/Claude.ai), construida con arquitectura escalable y UX/UI profesional.
+Esta es una plataforma web de chat con IA de calidad producto, construida con arquitectura nativa y escalable, pensada para:
+
+- ✅ **Servidores Linux propios** sin necesidad de Node runtime
+- ✅ **Deploy simple** en Apache/Nginx con PHP-FPM
+- ✅ **Costos reducidos** usando AWS Bedrock (más económico que APIs directas)
+- ✅ **Multi-modelo** (Bedrock, OpenAI, Qwen, Ollama) mediante capa de abstracción
+- ✅ **Streaming SSE real** con desactivación explícita de buffers PHP
+- ✅ **UX/UI premium** con JavaScript Vanilla (sin bundlers, sin React)
+
+El stack está diseñado para equipos que prefieren **simplicidad y control total** sobre la infraestructura, evitando la complejidad de ecosistemas como Node.js + TypeScript + bundlers.
+
+---
 
 ## 🏗️ Arquitectura Elegida
 
-### Backend: Node.js + TypeScript + Fastify
-**Justificación:**
-- **Fastify** sobre Express: 2-3x más rápido, mejor manejo de streaming nativo, schema validation integrado
-- **Node.js** para I/O intensivo: conexiones SSE/WebSocket, múltiples requests a proveedores de IA concurrentes
-- **TypeScript**: type-safety en todo el stack, especialmente crítico para el contrato JSON de mensajes
+### Backend: PHP 8.x puro
 
-### Frontend: React + TypeScript + Vite + TailwindCSS
-**Justificación:**
-- **Vite**: HMR instantáneo, build optimizado, mejor DX que CRA
-- **TailwindCSS + shadcn/ui**: componentes accesibles, tema claro/oscuro nativo, sin overhead de librerías pesadas
-- **Zustand**: estado global minimalista vs Redux (menos boilerplate, mismo poder)
-- **React Query**: cache, reintentos, background refetch para datos remotos
+| Característica | Implementación |
+|----------------|----------------|
+| **Framework** | Sin frameworks pesados (no Laravel, no Symfony completo) |
+| **Arquitectura** | POO nativa con autoload PSR-4 |
+| **Base de datos** | PDO con prepared statements (prevención SQL injection) |
+| **IA Provider** | AWS SDK for PHP v3 para Bedrock (`InvokeModelWithResponseStream`) |
+| **Streaming** | SSE real con `ob_end_clean()`, `ob_implicit_flush()`, `X-Accel-Buffering: no` |
+| **Autenticación** | JWT con `firebase/php-jwt` |
+| **Cifrado** | AES-256-GCM para tokens sensibles (GitHub OAuth) |
 
-### Base de Datos: PostgreSQL + Redis
-- **PostgreSQL**: relaciones complejas (proyectos → sesiones → mensajes), JSONB para metadata flexible
-- **Redis**: cache de sesiones activas, rate limiting, colas de procesamiento de archivos
+**Ventajas clave:**
+- Cero overhead de frameworks
+- Control total sobre buffering y streaming
+- Compatibilidad universal con hosting compartido o VPS
+- Costos de servidor mínimos (PHP-FPM consume ~10% de RAM vs Node)
 
-### Storage: S3-compatible
-- URLs firmadas temporales para seguridad
-- Soporte para MinIO local y AWS S3/GCS en producción
+### Frontend: JavaScript Vanilla + HTML + CSS
+
+| Característica | Implementación |
+|----------------|----------------|
+| **Módulos** | ES Modules nativos (sin bundlers: no Webpack, no Vite, no Rollup) |
+| **Estilos** | CSS puro con variables CSS (no Tailwind, no Bootstrap) |
+| **Markdown** | `marked.js` (CDN) para renderizado |
+| **Syntax Highlighting** | `highlight.js` (CDN) para código |
+| **HTTP Client** | Fetch API + `ReadableStream` para consumir SSE vía POST |
+| **Tipografía** | Inter (UI) + JetBrains Mono (código) vía Google Fonts |
+
+**Ventajas clave:**
+- Cero build step: editar y recargar
+- Bundle size mínimo (<50KB gzipped)
+- Sin dependencias de npm en producción
+- DX excelente para equipos pequeños
+
+### Base de Datos: MySQL 8
+
+| Característica | Implementación |
+|----------------|----------------|
+| **Motor** | InnoDB con charset `utf8mb4_unicode_ci` (emojis completos) |
+| **Esquema** | Basado en dump existente `adbbmis1_Cloud` (no desde cero) |
+| **JSON** | JSON nativo de MySQL para metadata flexible |
+| **Migraciones** | Incrementales (`ALTER TABLE` + `CREATE IF NOT EXISTS`) |
+| **Búsqueda** | Índices FULLTEXT en `ChatMessages.content` y `ChatSessions.title` |
+| **IDs** | `INT AUTO_INCREMENT` (no UUIDs, más eficiente en MySQL) |
+
+### Almacenamiento: S3-compatible
+
+| Característica | Implementación |
+|----------------|----------------|
+| **Producción** | AWS S3 con IAM roles |
+| **Local** | MinIO como alternativa local |
+| **Seguridad** | URLs firmadas (presigned URLs) con expiración corta |
+| **Lectura** | 1 hora de expiración |
+| **Escritura** | 15 minutos de expiración |
+
+### IA Multi-Modelo
+
+Capa de abstracción `ILLMProvider` con implementaciones por proveedor:
+
+```
+┌─────────────────────────────────────────────┐
+│         ILLMProvider (interfaz)             │
+├─────────────────────────────────────────────┤
+│ • BedrockService (AWS SDK for PHP)          │
+│ • OpenAIService                             │
+│ • QwenService                               │
+│ • OllamaService                             │
+└─────────────────────────────────────────────┘
+```
+
+- **Soporte nativo**: AWS Bedrock (Claude, Titan, Llama)
+- **Tracking de costos**: Tabla `TokenUsage` con costo por modelo
+- **Extensible**: Nueva implementación = nuevo provider sin tocar el core
+
+---
 
 ## 📁 Estructura de Carpetas
 
 ```
 /workspace
 ├── backend/
-│   ├── src/
-│   │   ├── config/          # Configuración DB, S3, providers
-│   │   ├── controllers/     # Lógica de endpoints
-│   │   ├── middleware/      # Auth, validation, error handling
-│   │   ├── models/          # Modelos de datos y ORM
-│   │   ├── routes/          # Definición de rutas API
-│   │   ├── services/        # Business logic (IA, GitHub, files)
-│   │   ├── types/           # TypeScript types/interfaces
-│   │   └── utils/           # Helpers, encryption, logger
-│   ├── migrations/          # SQL migrations
-│   ├── package.json
-│   └── tsconfig.json
+│   ├── api/                    # Endpoints AJAX y SSE
+│   │   ├── chat/
+│   │   │   └── stream.php      # SSE endpoint para streaming
+│   │   ├── sessions.php        # CRUD sesiones
+│   │   ├── projects.php        # CRUD proyectos
+│   │   └── upload.php          # Presigned URLs para S3
+│   ├── config/
+│   │   ├── database.php        # Credenciales MySQL
+│   │   ├── aws.php             # Credenciales AWS
+│   │   └── crypto.php          # Clave maestra AES-256-GCM
+│   ├── lib/
+│   │   └── Database.php        # Singleton PDO
+│   ├── services/
+│   │   ├── BedrockService.php  # AWS SDK con streaming real
+│   │   ├── GitHubService.php   # OAuth + API de GitHub
+│   │   └── CryptoService.php   # Cifrado AES-256-GCM
+│   └── migrations/
+│       ├── 001_initial_schema.sql
+│       └── 002_add_tables_and_fixes.sql
 │
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── chat/        # MessageList, ChatInput, ModelSelector
-│   │   │   ├── layout/      # Sidebar, Header, ThreeColumnLayout
-│   │   │   ├── settings/    # User/Project/Session preferences
-│   │   │   ├── github/      # RepoBrowser, FileViewer, DiffView
-│   │   │   ├── attachments/ # FileUploader, AttachmentChip, Preview
-│   │   │   └── shared/      # Button, Modal, Toast, Loading
-│   │   ├── hooks/           # Custom React hooks
-│   │   ├── store/           # Zustand stores
-│   │   ├── services/        # API clients, SSE handler
-│   │   ├── types/           # TypeScript types
-│   │   ├── utils/           # Formatters, validators
-│   │   └── assets/          # Icons, fonts
-│   ├── index.html
-│   ├── package.json
-│   ├── tailwind.config.js
-│   └── vite.config.ts
+├── public/                     # Document root del servidor web
+│   ├── index.html              # Entry point
+│   ├── assets/
+│   │   ├── css/
+│   │   │   └── styles.css      # CSS completo con variables
+│   │   └── js/
+│   │       ├── app.js          # Inicializador
+│   │       ├── chat.js         # Lógica del chat
+│   │       ├── sidebar.js      # Gestión de sidebar
+│   │       ├── streaming.js    # Cliente SSE con Fetch API
+│   │       └── markdown-render.js  # marked.js + highlight.js
+│   └── favicon.ico
 │
-├── docker/
-│   ├── docker-compose.yml   # Postgres, Redis, MinIO
-│   └── Dockerfile.backend
+├── docker/                     # (opcional) para entorno local
+│   └── docker-compose.yml      # MySQL 8 + phpMyAdmin
 │
+├── .env.example                # Variables de entorno
+├── .htaccess                   # Configuración Apache (opcional)
 ├── README.md
-└── .env.example
+└── LICENSE
 ```
+
+---
 
 ## 🗄️ Esquema de Base de Datos
 
-### Entidades Principales
+### Tablas base (del dump original `adbbmis1_Cloud`)
+
+| Tabla | Descripción |
+|-------|-------------|
+| `Users` | Usuarios del sistema con preferencias JSON |
+| `Projects` | Contenedores de contexto por proyecto |
+| `ChatSessions` | Conversaciones individuales |
+| `ChatMessages` | Mensajes con tracking de tokens, latencia, modelo usado |
+| `ProjectSources` / `SourceChunks` / `ChunkEmbeddings` | Pipeline de RAG sobre código |
+| `SessionContextBlocks` | Compresión jerárquica de contexto (level_0 a level_3) |
+| `TokenUsage` | Tracking de costos por modelo |
+| `ToolCalls` | Registro de llamadas a herramientas |
+| `FileS3` / `S3Folders` | Gestión de archivos en S3 |
+| `FileVersions` | Versionado de archivos generados por la IA |
+| `LintAttempts` / `PromptCompilations` | Pipeline de validación y compilación de prompts |
+
+### Tablas nuevas (migración 002)
+
+| Tabla | Descripción |
+|-------|-------------|
+| `ModelConfigs` | Catálogo multi-proveedor (Bedrock, OpenAI, Ollama, etc.) |
+| `GithubConnections` | Tokens OAuth cifrados con AES-256-GCM |
+| `MessageAttachments` | Adjuntos múltiples por mensaje (uno a muchos) |
+
+### Índices clave
 
 ```sql
--- Users: configuración global y preferencias
-CREATE TABLE users (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email VARCHAR(255) UNIQUE NOT NULL,
-    password_hash VARCHAR(255), -- nullable para OAuth-only
-    name VARCHAR(100) NOT NULL,
-    avatar_url TEXT,
-    
-    -- Preferencias globales (JSONB para flexibilidad)
-    preferences JSONB NOT NULL DEFAULT '{
-        "theme": "dark",
-        "language": "es",
-        "default_model": "gpt-4",
-        "font_size": "medium",
-        "custom_instructions": ""
-    }'::jsonb,
-    
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
+-- FULLTEXT para búsqueda en conversaciones
+ALTER TABLE `ChatMessages` ADD FULLTEXT INDEX `ft_content` (`content`);
+ALTER TABLE `ChatSessions` ADD FULLTEXT INDEX `ft_title` (`title`);
 
--- Projects: contenedores de contexto
-CREATE TABLE projects (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name VARCHAR(255) NOT NULL,
-    description TEXT,
-    color VARCHAR(7) DEFAULT '#6366f1', -- índigo por defecto
-    icon VARCHAR(50) DEFAULT 'folder',
-    
-    -- Contexto específico del proyecto
-    system_prompt TEXT,
-    default_model VARCHAR(100),
-    
-    -- Archivos de referencia permanentes (array de attachment IDs)
-    reference_file_ids UUID[] DEFAULT ARRAY[]::UUID[],
-    
-    is_pinned BOOLEAN DEFAULT FALSE,
-    is_archived BOOLEAN DEFAULT FALSE,
-    
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- ChatSessions: conversaciones individuales
-CREATE TABLE chat_sessions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    project_id UUID REFERENCES projects(id) ON DELETE SET NULL,
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    
-    title VARCHAR(255) NOT NULL DEFAULT 'Nueva conversación',
-    model VARCHAR(100) NOT NULL,
-    
-    -- Overrides de preferencias a nivel sesión
-    custom_system_prompt TEXT,
-    
-    is_pinned BOOLEAN DEFAULT FALSE,
-    is_archived BOOLEAN DEFAULT FALSE,
-    
-    last_activity_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Messages: contrato JSON estricto
-CREATE TABLE messages (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    session_id UUID NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,
-    
-    -- Campos del contrato JSON
-    role VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant', 'system', 'tool')),
-    content TEXT NOT NULL,
-    content_type VARCHAR(50) DEFAULT 'markdown',
-    status VARCHAR(20) NOT NULL DEFAULT 'complete' CHECK (status IN ('pending', 'streaming', 'complete', 'error')),
-    
-    -- Metadata del contrato JSON
-    model VARCHAR(100),
-    usage JSONB DEFAULT '{"input_tokens": 0, "output_tokens": 0}'::jsonb,
-    tool_calls JSONB DEFAULT '[]'::jsonb,
-    attachments UUID[] DEFAULT ARRAY[]::UUID[],
-    
-    -- Tracking adicional
-    error_message TEXT,
-    response_time_ms INTEGER,
-    
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Attachments: archivos en S3 con URLs firmadas
-CREATE TABLE attachments (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    message_id UUID REFERENCES messages(id) ON DELETE SET NULL,
-    session_id UUID REFERENCES chat_sessions(id) ON DELETE SET NULL,
-    
-    filename VARCHAR(255) NOT NULL,
-    mime_type VARCHAR(100) NOT NULL,
-    size_bytes BIGINT NOT NULL,
-    
-    -- S3 storage
-    s3_bucket VARCHAR(255) NOT NULL,
-    s3_key VARCHAR(500) NOT NULL,
-    s3_region VARCHAR(50) DEFAULT 'us-east-1',
-    
-    -- Estado de procesamiento (OCR, extracción de texto)
-    processing_status VARCHAR(20) DEFAULT 'pending' CHECK (processing_status IN ('pending', 'processing', 'completed', 'failed')),
-    extracted_text TEXT,
-    processing_error TEXT,
-    
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- GitHubConnections: tokens cifrados
-CREATE TABLE github_connections (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    
-    -- Token cifrado (AES-256-GCM)
-    encrypted_access_token BYTEA NOT NULL,
-    encryption_nonce BYTEA NOT NULL,
-    
-    -- Metadata
-    github_user_id INTEGER,
-    github_username VARCHAR(100),
-    authorized_repos TEXT[], -- lista de repos autorizados
-    
-    expires_at TIMESTAMP WITH TIME ZONE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    
-    UNIQUE(user_id)
-);
-
--- ModelConfigs: catálogo de modelos disponibles
-CREATE TABLE model_configs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(100) UNIQUE NOT NULL, -- "gpt-4", "codex", "qwen-max"
-    display_name VARCHAR(100) NOT NULL, -- "GPT-4 Turbo"
-    provider VARCHAR(50) NOT NULL, -- "openai", "anthropic", "alibaba"
-    
-    endpoint_url TEXT NOT NULL,
-    api_key_env_var VARCHAR(100) NOT NULL,
-    
-    -- Capacidades
-    context_window INTEGER NOT NULL,
-    supports_images BOOLEAN DEFAULT FALSE,
-    supports_files BOOLEAN DEFAULT FALSE,
-    supports_tool_calling BOOLEAN DEFAULT FALSE,
-    supports_streaming BOOLEAN DEFAULT TRUE,
-    
-    -- Límites
-    max_input_tokens INTEGER,
-    max_output_tokens INTEGER,
-    
-    is_active BOOLEAN DEFAULT TRUE,
-    is_default BOOLEAN DEFAULT FALSE,
-    
-    config_json JSONB DEFAULT '{}'::jsonb, -- config específica del provider
-    
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Índices para performance
-CREATE INDEX idx_chat_sessions_user_id ON chat_sessions(user_id);
-CREATE INDEX idx_chat_sessions_project_id ON chat_sessions(project_id);
-CREATE INDEX idx_chat_sessions_last_activity ON chat_sessions(last_activity_at DESC);
-CREATE INDEX idx_messages_session_id ON messages(session_id);
-CREATE INDEX idx_messages_created_at ON messages(created_at DESC);
-CREATE INDEX idx_attachments_owner_id ON attachments(owner_id);
-CREATE INDEX idx_users_email ON users(email);
-CREATE INDEX idx_projects_owner_id ON projects(owner_id);
-
--- Trigger para actualizar updated_at
-CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
-BEGIN
-    NEW.updated_at = NOW();
-    RETURN NEW;
-END;
-$$ language 'plpgsql';
-
-CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users
-    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-CREATE TRIGGER update_projects_updated_at BEFORE UPDATE ON projects
-    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-CREATE TRIGGER update_github_connections_updated_at BEFORE UPDATE ON github_connections
-    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+-- UNIQUE para integridad
+ALTER TABLE `Projects` ADD UNIQUE INDEX `uq_user_slug` (`user_id_`, `slug`);
+ALTER TABLE `ModelConfigs` ADD UNIQUE INDEX `uq_model_provider` (`model_id`, `provider`);
 ```
+
+### Columna nueva en Users
+
+```sql
+ALTER TABLE `Users`
+  ADD COLUMN `chat_preferences` json DEFAULT NULL 
+  COMMENT '{"theme":"dark","language":"es","default_model":"anthropic.claude-3-sonnet","custom_instructions":"..."}';
+```
+
+### Ejemplos de SQL
+
+**1. Crear un proyecto:**
+```sql
+INSERT INTO `Projects` (`user_id_`, `name`, `slug`, `description`, `root_prefix`)
+VALUES (1, 'Mi Proyecto', 'mi-proyecto', 'Descripción del proyecto', '/src');
+```
+
+**2. Crear una sesión:**
+```sql
+INSERT INTO `ChatSessions` (`user_id_`, `project_id_`, `title`, `model_id`, `provider`)
+VALUES (1, 1, 'Nueva conversación', 'anthropic.claude-3-sonnet-20240229-v1:0', 'bedrock');
+```
+
+**3. Insertar un mensaje:**
+```sql
+INSERT INTO `ChatMessages` (
+    `session_id_`, `user_id_`, `role`, `content`, `content_type`, 
+    `model_id`, `prompt_tokens`, `completion_tokens`, `latency_ms`
+)
+VALUES (1, 1, 'user', '¿Cómo funciona PHP?', 'text', 
+        'anthropic.claude-3-sonnet-20240229-v1:0', 15, 42, 234);
+```
+
+**4. Registrar uso de tokens:**
+```sql
+INSERT INTO `TokenUsage` (
+    `session_id_`, `message_id_`, `phase`, `model_id`,
+    `input_tokens`, `output_tokens`, `duration_ms`, `cost_usd`
+)
+VALUES (1, 1, 'respond', 'anthropic.claude-3-sonnet-20240229-v1:0',
+        15, 42, 234, 0.00012);
+```
+
+---
 
 ## 🔐 Seguridad y Cifrado
 
-### GitHub Access Tokens
+### Tokens de GitHub
 - **Algoritmo**: AES-256-GCM
-- **Key derivation**: PBKDF2 con salt único por deployment
-- **Storage**: `encrypted_access_token` (BYTEA) + `encryption_nonce` (BYTEA)
+- **Componentes almacenados**: 
+  - `encrypted_token` (varbinary)
+  - `encryption_iv` (16 bytes)
+  - `encryption_tag` (16 bytes, authentication tag)
 - **Nunca** se guarda el token en claro, ni siquiera temporalmente
 
-### S3 URLs Firmadas
-- Expiración configurable (default: 1 hora para lectura, 15 min para escritura)
-- Scoped por bucket/key específico
-- Rotación automática de credenciales
+### API Keys de AWS
+- Variables de entorno (`.env`, nunca en código)
+- IAM roles con principio de mínimo privilegio
+- Rotación periódica recomendada
+
+### Presigned URLs de S3
+| Operación | Expiración | Uso |
+|-----------|------------|-----|
+| Lectura | 1 hora | Descargar archivos adjuntos |
+| Escritura | 15 minutos | Subir nuevos archivos |
+
+### Headers de seguridad
+
+```php
+// En endpoints SSE
+header('X-Accel-Buffering: no');  // Desactiva buffering en nginx
+header('Content-Security-Policy: default-src \'self\'');  // CSP estricto
+header('Strict-Transport-Security: max-age=31536000');  // HSTS
+```
+
+### Prevención de SQL Injection
+- **Prepared statements** en todas las queries con PDO
+- **Nunca** concatenación de strings en queries
+- Validación de tipos explícita (`(int)$request['session_id']`)
+
+---
+
+## ⚡ Streaming Real (SSE sobre POST)
+
+Logramos streaming real sin WebSockets usando **Server-Sent Events (SSE)** sobre una conexión HTTP POST persistente:
+
+```
+┌─────────────┐                              ┌─────────────┐                           ┌─────────────┐
+│   Cliente   │                              │   Servidor  │                           │   Bedrock   │
+│  (JS Fetch) │                              │   (PHP)     │                           │    (AWS)    │
+└──────┬──────┘                              └──────┬──────┘                           └──────┬──────┘
+       │                                            │                                          │
+       │  POST /backend/api/chat/stream.php         │                                          │
+       │  { session_id, messages, model_id }        │                                          │
+       │───────────────────────────────────────────>│                                          │
+       │                                            │                                          │
+       │                                            │  InvokeModelWithResponseStream           │
+       │                                            │  { modelId, body, contentType }          │
+       │                                            │─────────────────────────────────────────>│
+       │                                            │                                          │
+       │                                            │<────── chunks en stream ──────────────────│
+       │                                            │                                          │
+       │  data: {"status":"started"}                │                                          │
+       │<───────────────────────────────────────────│                                          │
+       │  data: {"content":"Hola","accumulated":""} │                                          │
+       │<───────────────────────────────────────────│                                          │
+       │  data: {"content":" soy","accumulated":""} │                                          │
+       │<───────────────────────────────────────────│                                          │
+       │  ...                                       │                                          │
+       │                                            │                                          │
+       │  data: {"status":"completed", "usage":{}}  │                                          │
+       │<───────────────────────────────────────────│                                          │
+       │                                            │                                          │
+```
+
+### Claves de implementación en PHP
+
+```php
+// 1. Desactivar buffering de PHP
+if (ob_get_level()) {
+    ob_end_clean();
+}
+ob_implicit_flush(true);
+
+// 2. Headers críticos para streaming
+header('Content-Type: text/event-stream');
+header('Cache-Control: no-cache');
+header('Connection: keep-alive');
+header('X-Accel-Buffering: no');  // ¡Crítico para nginx!
+
+// 3. Timeout infinito para streams largos
+set_time_limit(0);
+
+// 4. Función de envío de eventos
+function sendEvent(string $data, string $event = 'message'): void {
+    echo "event: {$event}\n";
+    echo "data: {$data}\n\n";
+    flush();  // Forzar envío inmediato
+}
+```
+
+### Cliente JS con Fetch API + ReadableStream
+
+```javascript
+// EventSource no soporta POST, usamos Fetch con streaming
+fetch('/backend/api/chat/stream.php', {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'text/event-stream'
+    },
+    body: JSON.stringify({ session_id, messages, model_id })
+})
+.then(response => response.body.getReader())
+.then(reader => {
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    
+    const processStream = () => {
+        reader.read().then(({ done, value }) => {
+            if (done) return;
+            
+            buffer += decoder.decode(value, { stream: true });
+            const events = buffer.split('\\n\\n');
+            buffer = events.pop() || '';
+            
+            events.forEach(eventText => parseEvent(eventText));
+            processStream();
+        });
+    };
+    
+    processStream();
+});
+```
+
+---
 
 ## 🚀 Quick Start
 
 ### Prerrequisitos
-- Node.js 20+
-- Docker + Docker Compose
-- pnpm (recomendado) o npm
 
-### Levantar entorno local
+- **PHP 8.0+** con extensiones: `pdo_mysql`, `json`, `openssl`, `curl`, `mbstring`
+- **MySQL 8.0+**
+- **Apache** con `mod_rewrite` o **Nginx** con PHP-FPM
+- **Composer** (solo para dependencias ligeras: `firebase/php-jwt`, `aws/aws-sdk-php`)
+- **Cuenta AWS** con acceso a Bedrock habilitado
+
+### Instalación
 
 ```bash
-# 1. Clonar variables de entorno
+# 1. Clonar repositorio
+git clone https://github.com/tu-user/tu-repo.git
+cd tu-repo
+
+# 2. Instalar dependencias PHP
+composer install
+
+# 3. Configurar variables de entorno
 cp .env.example .env
+# Editar .env con credenciales de MySQL y AWS
 
-# 2. Levantar servicios (Postgres, Redis, MinIO)
-docker-compose up -d
+# 4. Crear base de datos e importar esquema base
+mysql -u root -p -e "CREATE DATABASE adbbmis1_Cloud CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -p adbbmis1_Cloud < backend/migrations/001_initial_schema.sql
 
-# 3. Instalar dependencias
-cd backend && pnpm install
-cd ../frontend && pnpm install
+# 5. Aplicar migraciones incrementales
+mysql -u root -p adbbmis1_Cloud < backend/migrations/002_add_tables_and_fixes.sql
 
-# 4. Ejecutar migraciones
-cd backend && pnpm db:migrate
+# 6. Configurar servidor web
+# Apache: el DocumentRoot debe apuntar a /public
+# Nginx: configurar PHP-FPM con fastcgi_pass
 
-# 5. Iniciar servidores de desarrollo
-# Terminal 1: Backend
-cd backend && pnpm dev
-
-# Terminal 2: Frontend
-cd frontend && pnpm dev
+# 7. Acceder
+open http://localhost
 ```
 
-La aplicación estará disponible en `http://localhost:5173`
+### Con Docker (opcional)
+
+Docker se usa **solo para MySQL local**, no es requerido en producción:
+
+```bash
+cd docker
+docker-compose up -d  # Levanta MySQL 8 + phpMyAdmin
+
+# Configurar .env apuntando a localhost:3306
+# DB_HOST=localhost
+# DB_PORT=3306
+
+# Servidor PHP embebido para desarrollo
+php -S localhost:8000 -t public
+```
 
 ---
 
-**Próxima fase**: UI estática con datos de ejemplo (Fase B)
+## 📦 Roadmap
+
+- [x] Esquema de base de datos con migraciones
+- [x] Streaming SSE real con AWS Bedrock
+- [ ] UI premium (Fase B - en progreso)
+- [ ] Adjuntos múltiples con S3 presigned URLs
+- [ ] Integración GitHub OAuth completa
+- [ ] Sistema de proyectos con contexto propio
+- [ ] Panel de preferencias (usuario/proyecto/sesión)
+- [ ] Búsqueda full-text en conversaciones
+- [ ] Compresión automática de contexto largo
+- [ ] Soporte multi-modelo completo (OpenAI, Qwen, Ollama)
+
+---
+
+## 📄 Licencia
+
+Apache-2.0 — Ver archivo [LICENSE](LICENSE) para detalles.
+
+---
+
+## 🔧 About (GitHub)
+
+**Descripción:** Plataforma de chat con IA multi-modelo construida en PHP nativo + JS Vanilla. Streaming SSE real vía AWS Bedrock.
+
+**Topics sugeridos:**
+```
+php mysql vanilla-javascript aws-bedrock claude chatgpt sse-streaming rag ai-chat
+```
+
+**Languages (estimado):**
+- PHP: ~55-65%
+- JavaScript: ~20-25%
+- CSS: ~10-15%
+- HTML: ~5-10%
+- SQL: ~5%
+
+---
+
+*Última actualización: Agosto 2026*
