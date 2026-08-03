@@ -7,12 +7,8 @@ import { config } from './config/index.js';
 import { setupAuth } from './middleware/auth.js';
 import { checkDatabaseConnection } from './config/database.js';
 
-// Importar rutas (se crearán en siguientes pasos)
-// import { authRoutes } from './routes/auth.js';
-// import { chatRoutes } from './routes/chat.js';
-// import { projectRoutes } from './routes/projects.js';
-// import { fileRoutes } from './routes/files.js';
-// import { githubRoutes } from './routes/github.js';
+// Importar rutas
+import apiRoutes from './routes/index.js';
 
 const buildApp = async () => {
   const app = Fastify({
@@ -57,12 +53,8 @@ const buildApp = async () => {
     };
   });
 
-  // API routes - se registrarán cuando se creen los archivos
-  // await app.register(authRoutes, { prefix: '/api/auth' });
-  // await app.register(chatRoutes, { prefix: '/api/chat' });
-  // await app.register(projectRoutes, { prefix: '/api/projects' });
-  // await app.register(fileRoutes, { prefix: '/api/files' });
-  // await app.register(githubRoutes, { prefix: '/api/github' });
+  // API routes
+  await app.register(apiRoutes, { prefix: '/api' });
 
   // 404 handler
   app.setNotFoundHandler((request, reply) => {

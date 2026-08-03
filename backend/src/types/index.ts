@@ -20,7 +20,6 @@ export interface MessageContract {
     output_tokens: number;
   };
   tool_calls?: ToolCall[];
-  attachments?: string[]; // Array de attachment IDs
   error_message?: string;
 }
 
@@ -99,7 +98,6 @@ export interface Message {
     output_tokens: number;
   };
   tool_calls: ToolCall[];
-  attachments: string[];
   error_message?: string;
   response_time_ms?: number;
   created_at: Date;
