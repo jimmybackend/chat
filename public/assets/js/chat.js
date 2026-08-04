@@ -15,7 +15,7 @@ export class ChatManager {
             sessionId: config.sessionId || null,
             userId: config.userId || null,
             modelId: config.modelId || 'anthropic.claude-3-sonnet-20240229-v1:0',
-            endpoint: config.endpoint || '/backend/api/chat/stream.php',
+            endpoint: config.endpoint || 'backend/api/chat/stream.php',
             ...config
         };
 

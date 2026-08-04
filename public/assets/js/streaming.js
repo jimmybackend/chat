@@ -70,7 +70,7 @@ class StreamingClient {
         let accumulatedContent = '';
 
         try {
-            const response = await fetch('/backend/api/chat/stream.php', {
+            const response = await fetch('backend/api/chat/stream.php', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
