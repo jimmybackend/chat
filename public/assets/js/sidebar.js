@@ -86,11 +86,18 @@ export class SidebarManager {
         // Toggle sidebar desktop
         this.sidebarToggle?.addEventListener('click', () => this.toggleSidebar());
 
-        // Toggle sidebar móvil
-        this.sidebarToggleMobile?.addEventListener('click', () => this.openSidebarMobile());
+        // Toggle sidebar móvil - abre O cierra
+        this.sidebarToggleMobile?.addEventListener('click', () => this.toggleSidebarMobile());
 
         // Cerrar sidebar móvil al hacer click en backdrop
         this.sidebarBackdrop?.addEventListener('click', () => this.closeSidebarMobile());
+
+        // Cerrar sidebar con Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.isMobileViewport() && this.sidebar?.classList.contains('open')) {
+                this.closeSidebarMobile();
+            }
+        });
 
         // Evitar que el backdrop quede activo al cambiar a escritorio
         this.mobileMediaQuery?.addEventListener('change', () => this.syncResponsiveState());
@@ -98,7 +105,11 @@ export class SidebarManager {
         // Abrir modal de settings
         this.userSettingsBtn?.addEventListener('click', () => {
             const modal = document.getElementById('settings-modal');
-            if (modal) modal.classList.add('visible');
+            if (modal) {
+                modal.classList.add('visible');
+                // Cerrar sidebar en móvil al abrir modal de settings
+                this.closeSidebarMobile();
+            }
         });
     }
 
@@ -108,7 +119,9 @@ export class SidebarManager {
 
     syncResponsiveState() {
         if (!this.isMobileViewport()) {
-            this.closeSidebarMobile();
+            // Forzar cierre completo en desktop
+            this.sidebar?.classList.remove('open');
+            this.sidebarBackdrop?.classList.remove('visible');
         }
     }
 
@@ -135,6 +148,16 @@ export class SidebarManager {
     closeSidebarMobile() {
         this.sidebar?.classList.remove('open');
         this.sidebarBackdrop?.classList.remove('visible');
+    }
+
+    toggleSidebarMobile() {
+        if (!this.isMobileViewport()) return;
+        const isOpen = this.sidebar?.classList.contains('open');
+        if (isOpen) {
+            this.closeSidebarMobile();
+        } else {
+            this.openSidebarMobile();
+        }
     }
 
     async loadProjects() {
@@ -210,6 +233,8 @@ export class SidebarManager {
         const folder = document.querySelector(`[data-project-id="${projectId}"]`);
         if (folder) {
             folder.classList.toggle('expanded');
+            // Cerrar sidebar en móvil al seleccionar proyecto
+            this.closeSidebarMobile();
         }
     }
 
@@ -329,6 +354,9 @@ export class SidebarManager {
         if (this.isCreatingSession) return;
         this.isCreatingSession = true;
 
+        // Cerrar sidebar en móvil al crear nueva sesión
+        this.closeSidebarMobile();
+
         try {
             const response = await fetch(this.config.endpoint, {
                 method: 'POST',
@@ -387,6 +415,8 @@ export class SidebarManager {
     showCreateProjectForm() {
         if (window.projectsManager?.openModal) {
             window.projectsManager.openModal();
+            // Cerrar sidebar en móvil al abrir modal de proyecto
+            this.closeSidebarMobile();
         }
     }
 

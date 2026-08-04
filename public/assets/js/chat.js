@@ -155,6 +155,11 @@ export class ChatManager {
         this.messageInput.value = '';
         this.messageInput.style.height = 'auto';
 
+        // Cerrar sidebar en móvil si está abierto
+        if (window.sidebarManager?.closeSidebarMobile) {
+            window.sidebarManager.closeSidebarMobile();
+        }
+
         // Agregar mensaje del usuario
         this.appendMessage('user', content);
         this.updateComposerState();
