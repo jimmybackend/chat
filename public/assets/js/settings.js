@@ -7,7 +7,7 @@ export class SettingsManager {
     constructor() {
         this.defaultPreferences = {
             instructions: '',
-            theme: 'dark',
+            theme: 'system',
             model: 'anthropic.claude-3-sonnet-20240229-v1:0'
         };
         
@@ -70,7 +70,7 @@ export class SettingsManager {
         
         // Cambio de tema en tiempo real
         this.themeSelect?.addEventListener('change', () => {
-            this.applyTheme(this.themeSelect.value);
+            this.setTheme(this.themeSelect.value);
         });
     }
     
@@ -84,7 +84,7 @@ export class SettingsManager {
             this.instructionsInput.value = prefs.instructions || '';
         }
         if (this.themeSelect) {
-            this.themeSelect.value = prefs.theme || 'dark';
+            this.themeSelect.value = prefs.theme || 'system';
         }
         if (this.modelSelect) {
             this.modelSelect.value = prefs.model || this.defaultPreferences.model;
@@ -100,14 +100,14 @@ export class SettingsManager {
     savePreferences() {
         const preferences = {
             instructions: this.instructionsInput?.value || '',
-            theme: this.themeSelect?.value || 'dark',
+            theme: this.themeSelect?.value || 'system',
             model: this.modelSelect?.value || this.defaultPreferences.model
         };
         
         localStorage.setItem('user_preferences', JSON.stringify(preferences));
         
-        // Aplicar tema
-        this.applyTheme(preferences.theme);
+        // Aplicar tema con cookie
+        this.setTheme(preferences.theme);
         
         // Cerrar modal
         this.closeModal();
@@ -135,23 +135,44 @@ export class SettingsManager {
             this.instructionsInput.value = prefs.instructions || '';
         }
         if (this.themeSelect) {
-            this.themeSelect.value = prefs.theme || 'dark';
+            this.themeSelect.value = prefs.theme || 'system';
         }
         if (this.modelSelect) {
             this.modelSelect.value = prefs.model || this.defaultPreferences.model;
         }
     }
     
-    applyTheme(themeValue) {
-        const theme = themeValue || this.getPreferences().theme;
-        const html = document.documentElement;
+    /**
+     * Obtiene el tema desde la cookie
+     */
+    getThemeFromCookie() {
+        const value = document.cookie.match('(^|;)\\s*theme_preference\\s*=\\s*([^;]+)');
+        return value ? value.pop() : 'system';
+    }
+    
+    /**
+     * Establece el tema guardando en cookie y aplicando al DOM
+     * @param {string} theme - 'dark' | 'light' | 'system'
+     */
+    setTheme(theme) {
+        // 1. Guardar en cookie (1 año)
+        document.cookie = `theme_preference=${theme};path=/;max-age=${365*24*60*60}`;
         
+        // 2. Aplicar al DOM
         if (theme === 'system') {
-            const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            html.setAttribute('data-theme', systemDark ? 'dark' : 'light');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
         } else {
-            html.setAttribute('data-theme', theme);
+            document.documentElement.setAttribute('data-theme', theme);
         }
+        
+        // 3. Guardar también en localStorage para el modal
+        localStorage.setItem('theme_preference', theme);
+    }
+    
+    applyTheme(themeValue) {
+        const theme = themeValue || this.getThemeFromCookie();
+        this.setTheme(theme);
     }
     
     setupSystemThemeListener() {
@@ -160,7 +181,7 @@ export class SettingsManager {
         const handleChange = (e) => {
             const prefs = this.getPreferences();
             if (prefs.theme === 'system') {
-                document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+                this.setTheme('system');
             }
         };
         
