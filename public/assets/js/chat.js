@@ -301,50 +301,102 @@ export class ChatManager {
      * Ramificar chat desde un mensaje
      */
     async branchToNewChat(messageId) {
-        // Simular creación de nueva rama (lista para conectar con backend)
-        const newSessionId = 'session_' + Date.now();
+        // Recopilar el historial de mensajes DESDE el inicio HASTA ese mensaje (inclusive)
+        const messages = this.messagesContainer?.querySelectorAll('.message') || [];
+        const history = [];
         
-        // Intentar llamar al endpoint del backend si existe
+        messages.forEach(msg => {
+            const role = msg.classList.contains('user') ? 'user' : 'assistant';
+            const content = msg.querySelector('.message-body')?.textContent || '';
+            history.push({ role, content });
+        });
+        
+        // Obtener el título actual
+        const currentTitle = document.getElementById('chat-title')?.textContent || 'Conversación';
+        const newTitle = currentTitle + ' (rama)';
+        
+        let newSessionId = null;
+        
+        // Intentar crear sesión nueva en backend
         try {
             const response = await fetch('backend/api/sessions.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    action: 'branch',
-                    parent_message_id: messageId
+                    action: 'create',
+                    title: newTitle,
+                    user_id: 1
                 })
             });
             
             if (response.ok) {
                 const data = await response.json();
-                if (data.sessionId) {
-                    this.navigateToSession(data.sessionId);
-                    return;
+                if (data.session && data.session.id) {
+                    newSessionId = data.session.id;
+                    
+                    // Guardar historial en backend (si existe endpoint)
+                    try {
+                        await fetch('backend/api/sessions.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                action: 'save_history',
+                                sessionId: newSessionId,
+                                history: history
+                            })
+                        });
+                    } catch (e) {
+                        // Ignorar si no existe endpoint
+                    }
                 }
             }
         } catch (e) {
-            // Backend no disponible, usar simulación en localStorage
+            // Backend no disponible, usar localStorage
         }
         
-        // Simulación en localStorage
-        const sessionData = {
-            id: newSessionId,
-            title: 'Rama desde mensaje',
-            branchedFrom: messageId,
-            createdAt: new Date().toISOString()
-        };
+        // Si no hay backend, crear en localStorage
+        if (!newSessionId) {
+            newSessionId = 'local_branch_' + Date.now();
+            const sessions = JSON.parse(localStorage.getItem('local_sessions') || '[]');
+            sessions.unshift({
+                id: newSessionId,
+                title: newTitle,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+            });
+            localStorage.setItem('local_sessions', JSON.stringify(sessions));
+            
+            // Guardar historial en localStorage
+            localStorage.setItem('branch_history_' + newSessionId, JSON.stringify(history));
+        }
         
-        let sessions = JSON.parse(localStorage.getItem('sessions') || '[]');
-        sessions.push(sessionData);
-        localStorage.setItem('sessions', JSON.stringify(sessions));
+        // Recargar sidebar para mostrar la nueva sesión
+        if (window.sidebarManager) {
+            await window.sidebarManager.loadSessions();
+        }
         
-        // Disparar evento para que el sidebar actualice
-        window.dispatchEvent(new CustomEvent('session-selected', {
-            detail: { sessionId: newSessionId }
-        }));
+        // Cambiar UI a la nueva sesión
+        localStorage.setItem('currentSessionId', newSessionId);
+        this.updateConfig({ sessionId: newSessionId });
+        
+        const chatTitle = document.getElementById('chat-title');
+        if (chatTitle) chatTitle.textContent = newTitle;
+        
+        // Limpiar y renderizar historial copiado
+        this.clearMessages();
+        
+        // Renderizar mensajes del historial
+        if (this.messagesContainer) {
+            history.forEach(msg => {
+                this.appendMessage(msg.role, msg.content);
+            });
+        }
+        
+        const hero = document.getElementById('chat-hero');
+        if (hero) hero.style.display = 'none';
+        this.updateComposerState();
         
         this.showToast('Rama creada en nuevo chat');
-        this.navigateToSession(newSessionId);
     }
     
     /**
@@ -478,9 +530,10 @@ export class ChatManager {
                 
                 switch (action) {
                     case 'copy':
-                        navigator.clipboard.writeText(originalContent).then(() => {
-                            this.showToast('Copiado al portapapeles');
-                        });
+                        // Obtener el textContent real del mensaje (no HTML)
+                        const messageBody = messageDiv.querySelector('.message-body');
+                        const textToCopy = messageBody ? messageBody.textContent : originalContent;
+                        this.copyText(textToCopy, btn);
                         break;
                         
                     case 'speak':
@@ -501,6 +554,55 @@ export class ChatManager {
                 }
             });
         });
+    }
+    
+    /**
+     * Copiar texto al portapapeles con fallback robusto
+     */
+    async copyText(text, button) {
+        if (!text || !text.trim()) return false;
+        
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+                this.showCopyFeedback(button);
+                return true;
+            }
+            throw new Error('clipboard no disponible');
+        } catch (e) {
+            // Fallback: usar textarea temporal
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.cssText = 'position:fixed;top:-9999px;opacity:0;';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            if (ok) {
+                this.showCopyFeedback(button);
+            }
+            return ok;
+        }
+    }
+    
+    /**
+     * Mostrar feedback visual de "Copiado"
+     */
+    showCopyFeedback(button) {
+        const originalHTML = button.innerHTML;
+        button.innerHTML = `
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M3 7L5.5 9.5L11 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            ¡Copiado!
+        `;
+        button.classList.add('copied');
+        
+        setTimeout(() => {
+            button.innerHTML = originalHTML;
+            button.classList.remove('copied');
+        }, 2000);
     }
     
     /**
