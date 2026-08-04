@@ -42,7 +42,7 @@
 .input-content { padding: 12px 16px 0; }
 #message-input { width: 100%; min-height: 24px; max-height: 200px; border: none; background: transparent; color: var(--text-primary); font-size: 15px; resize: none; outline: none; font-family: inherit; }
 #message-input::placeholder { color: var(--text-tertiary); }
-.input-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--border-subtle); }
+.input-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
 .toolbar-left, .toolbar-right { display: flex; align-items: center; }
 .attach-button { padding: 8px; background: transparent; border: none; border-radius: 6px; color: var(--text-tertiary); cursor: pointer; }
 .attach-button:hover { background-color: var(--bg-hover); color: var(--text-primary); }
@@ -127,3 +127,18 @@
 .action-btn { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: transparent; border: 1px solid var(--border-subtle); border-radius: 6px; color: var(--text-tertiary); font-size: 12px; cursor: pointer; transition: all var(--transition-fast); }
 .action-btn:hover { background-color: var(--bg-hover); color: var(--text-primary); }
 .action-btn.listening { background-color: var(--accent); color: white; border-color: var(--accent); }
+
+/* Project Modal Styles */
+#project-modal .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-base); color: var(--text-primary); font-size: 14px; outline: none; }
+#project-modal .form-input:focus { border-color: var(--border-medium); }
+.file-upload-area { border: 2px dashed var(--border-subtle); border-radius: 8px; padding: 20px; text-align: center; transition: all var(--transition-fast); }
+.file-upload-area.dragover { border-color: var(--accent); background: var(--accent-subtle); }
+.btn-upload { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-secondary); font-size: 13px; cursor: pointer; }
+.btn-upload:hover { background: var(--bg-hover); color: var(--text-primary); }
+.upload-hint { display: block; margin-top: 8px; font-size: 12px; color: var(--text-tertiary); }
+.files-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.file-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 12px; color: var(--text-secondary); }
+.file-chip .file-size { font-size: 11px; color: var(--text-tertiary); }
+.file-chip .file-remove { padding: 4px; background: transparent; border: none; border-radius: 4px; color: var(--text-tertiary); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.file-chip .file-remove:hover { background: var(--bg-hover); color: var(--text-primary); }
+.action-btn.copied { color: var(--success); border-color: var(--success); }

@@ -280,7 +280,9 @@ export class SidebarManager {
     }
     
     async createNewSession() {
-        const currentSessionId = localStorage.getItem('currentSessionId');
+        // Guard anti doble-click
+        if (this.isCreatingSession) return;
+        this.isCreatingSession = true;
         
         try {
             const response = await fetch(this.config.endpoint, {
@@ -308,7 +310,7 @@ export class SidebarManager {
                 messagesContainer.appendChild(hero);
                 hero.style.display = 'flex';
                 
-                // Recargar lista de sesiones
+                // Recargar lista de sesiones DESDE backend (única fuente de verdad)
                 await this.loadSessions();
                 
                 // Disparar evento
@@ -331,7 +333,9 @@ export class SidebarManager {
             localStorage.setItem('local_sessions', JSON.stringify(sessions));
             
             localStorage.setItem('currentSessionId', newSession.id);
-            this.loadSessions();
+            await this.loadSessions();
+        } finally {
+            this.isCreatingSession = false;
         }
     }
     

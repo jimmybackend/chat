@@ -204,7 +204,14 @@
                             ></textarea>
                         </div>
                         <div class="input-toolbar">
-                            <div class="toolbar-left">
+                            <button id="attach-button" class="attach-button" aria-label="Adjuntar archivo">
+                                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M10.125 3.375V10.875C10.125 12.1176 11.1324 13.125 12.375 13.125C13.6176 13.125 14.625 12.1176 14.625 10.875V4.125C14.625 2.26104 13.114 0.75 11.25 0.75C9.38604 0.75 7.875 2.26104 7.875 4.125V11.625C7.875 14.3174 10.0576 16.5 12.75 16.5C15.4424 16.5 17.625 14.3174 17.625 11.625V4.875C17.625 2.59382 15.7812 0.75 13.5 0.75C11.2188 0.75 9.375 2.59382 9.375 4.875V12.375C9.375 13.2034 10.0466 13.875 10.875 13.875C11.7034 13.875 12.375 13.2034 12.375 12.375V5.625" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                            <!-- Input file hidden para adjuntar archivos -->
+                            <input type="file" id="file-input" hidden multiple accept="image/*,.pdf,.txt,.md,.csv,.js,.php,.py,.html,.css,.json,.xlsx,.docx">
+                            <div class="toolbar-right" style="margin-left:auto;display:flex;align-items:center;gap:8px;">
                                 <!-- Pill de Modo de Pensamiento -->
                                 <div class="pill pill-thinking" id="pill-thinking">
                                     <button class="pill-btn" type="button">
@@ -216,15 +223,6 @@
                                         <button data-thinking="deep" type="button">🧠 Profundo (thinking: deep)</button>
                                     </div>
                                 </div>
-                                <button id="attach-button" class="attach-button" aria-label="Adjuntar archivo">
-                                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M10.125 3.375V10.875C10.125 12.1176 11.1324 13.125 12.375 13.125C13.6176 13.125 14.625 12.1176 14.625 10.875V4.125C14.625 2.26104 13.114 0.75 11.25 0.75C9.38604 0.75 7.875 2.26104 7.875 4.125V11.625C7.875 14.3174 10.0576 16.5 12.75 16.5C15.4424 16.5 17.625 14.3174 17.625 11.625V4.875C17.625 2.59382 15.7812 0.75 13.5 0.75C11.2188 0.75 9.375 2.59382 9.375 4.875V12.375C9.375 13.2034 10.0466 13.875 10.875 13.875C11.7034 13.875 12.375 13.2034 12.375 12.375V5.625" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-                                    </svg>
-                                </button>
-                                <!-- Input file hidden para adjuntar archivos -->
-                                <input type="file" id="file-input" hidden multiple accept="image/*,.pdf,.txt,.md,.csv,.js,.php,.py,.html,.css,.json,.xlsx,.docx">
-                            </div>
-                            <div class="toolbar-right">
                                 <button id="send-button" aria-label="Enviar mensaje">
                                     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M1.875 9L16.125 1.5L12 16.5L9 9.75L1.875 9Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -291,9 +289,17 @@
         import { ChatManager } from './assets/js/chat.js';
         import { SidebarManager } from './assets/js/sidebar.js';
         import { SettingsManager } from './assets/js/settings.js';
+        import { AttachmentsManager } from './assets/js/attachments.js';
+        import { ProjectsManager } from './assets/js/projects.js';
 
         // Inicializar preferencias primero
         const settings = new SettingsManager();
+
+        // Inicializar attachments manager
+        const attachments = new AttachmentsManager();
+
+        // Inicializar projects manager
+        const projects = new ProjectsManager();
 
         // Inicializar sidebar
         const sidebar = new SidebarManager({
