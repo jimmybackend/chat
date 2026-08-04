@@ -10,23 +10,24 @@ export class SidebarManager {
             projectsEndpoint: 'backend/api/projects.php',
             ...config
         };
-        
+
         this.projects = [];
         this.sessions = [];
         this.collapsed = localStorage.getItem('sidebar-collapsed') === 'true';
         this.currentUser = { name: 'Jimmy Backend', role: 'Administración' };
-        
+
         this.init();
     }
-    
+
     init() {
         this.cacheElements();
         this.loadProjects();
         this.loadSessions();
         this.setupListeners();
         this.applyCollapsedState();
+        this.syncResponsiveState();
     }
-    
+
     cacheElements() {
         this.sidebar = document.getElementById('chat-sidebar');
         this.newSessionBtn = document.getElementById('new-session-btn');
@@ -38,17 +39,18 @@ export class SidebarManager {
         this.sidebarToggleMobile = document.getElementById('sidebar-toggle-mobile');
         this.sidebarBackdrop = document.getElementById('sidebar-backdrop');
         this.userSettingsBtn = document.getElementById('user-settings-btn');
+        this.mobileMediaQuery = window.matchMedia('(max-width: 900px)');
     }
-    
+
     setupListeners() {
         // Nueva sesión
         this.newSessionBtn?.addEventListener('click', () => this.createNewSession());
-        
+
         // Búsqueda de sesiones
         this.sessionSearch?.addEventListener('input', (e) => {
             this.filterSessions(e.target.value);
         });
-        
+
         // Crear proyecto
         this.createProjectBtn?.addEventListener('click', () => this.showCreateProjectForm());
 
@@ -80,29 +82,42 @@ export class SidebarManager {
         };
         this.projectsList?.addEventListener('keydown', handleKeyboardActivate);
         this.sessionsList?.addEventListener('keydown', handleKeyboardActivate);
-        
+
         // Toggle sidebar desktop
         this.sidebarToggle?.addEventListener('click', () => this.toggleSidebar());
-        
+
         // Toggle sidebar móvil
         this.sidebarToggleMobile?.addEventListener('click', () => this.openSidebarMobile());
-        
+
         // Cerrar sidebar móvil al hacer click en backdrop
         this.sidebarBackdrop?.addEventListener('click', () => this.closeSidebarMobile());
-        
+
+        // Evitar que el backdrop quede activo al cambiar a escritorio
+        this.mobileMediaQuery?.addEventListener('change', () => this.syncResponsiveState());
+
         // Abrir modal de settings
         this.userSettingsBtn?.addEventListener('click', () => {
             const modal = document.getElementById('settings-modal');
             if (modal) modal.classList.add('visible');
         });
     }
-    
+
+    isMobileViewport() {
+        return this.mobileMediaQuery?.matches ?? window.innerWidth <= 900;
+    }
+
+    syncResponsiveState() {
+        if (!this.isMobileViewport()) {
+            this.closeSidebarMobile();
+        }
+    }
+
     toggleSidebar() {
         this.collapsed = !this.collapsed;
         localStorage.setItem('sidebar-collapsed', this.collapsed);
         this.applyCollapsedState();
     }
-    
+
     applyCollapsedState() {
         if (this.collapsed) {
             this.sidebar?.classList.add('collapsed');
@@ -110,23 +125,24 @@ export class SidebarManager {
             this.sidebar?.classList.remove('collapsed');
         }
     }
-    
+
     openSidebarMobile() {
+        if (!this.isMobileViewport()) return;
         this.sidebar?.classList.add('open');
         this.sidebarBackdrop?.classList.add('visible');
     }
-    
+
     closeSidebarMobile() {
         this.sidebar?.classList.remove('open');
         this.sidebarBackdrop?.classList.remove('visible');
     }
-    
+
     async loadProjects() {
         // Intentar cargar desde backend, fallback a localStorage
         try {
             const response = await fetch(this.config.projectsEndpoint);
             const data = await response.json();
-            
+
             if (data.success && data.projects) {
                 this.projects = data.projects;
             } else {
@@ -137,13 +153,13 @@ export class SidebarManager {
             const stored = localStorage.getItem('local_projects');
             this.projects = stored ? JSON.parse(stored) : [];
         }
-        
+
         this.renderProjects();
     }
-    
+
     renderProjects() {
         if (!this.projectsList) return;
-        
+
         if (this.projects.length === 0) {
             this.projectsList.innerHTML = `
                 <div class="empty-state-sidebar">
@@ -152,7 +168,7 @@ export class SidebarManager {
             `;
             return;
         }
-        
+
         this.projectsList.innerHTML = this.projects.map(project => `
             <div class="project-folder" data-project-id="${project.id}">
                 <div class="project-folder-header" data-project-id="${project.id}" role="button" tabindex="0">
@@ -172,14 +188,14 @@ export class SidebarManager {
             </div>
         `).join('');
     }
-    
+
     renderProjectSessions(project) {
         const projectSessions = this.sessions.filter(s => s.project_id === project.id);
-        
+
         if (projectSessions.length === 0) {
             return '<div class="empty-state-sidebar">Sin conversaciones</div>';
         }
-        
+
         return projectSessions.map(session => `
             <div class="session-item" data-session-id="${session.id}" role="button" tabindex="0">
                 <div class="session-title">${this.escapeHtml(session.title || 'Sin título')}</div>
@@ -189,19 +205,19 @@ export class SidebarManager {
             </div>
         `).join('');
     }
-    
+
     toggleProjectFolder(projectId) {
         const folder = document.querySelector(`[data-project-id="${projectId}"]`);
         if (folder) {
             folder.classList.toggle('expanded');
         }
     }
-    
+
     async loadSessions() {
         try {
             const response = await fetch(this.config.endpoint);
             const data = await response.json();
-            
+
             if (data.success && data.sessions) {
                 this.sessions = data.sessions;
             } else {
@@ -212,15 +228,15 @@ export class SidebarManager {
             const stored = localStorage.getItem('local_sessions');
             this.sessions = stored ? JSON.parse(stored) : [];
         }
-        
+
         this.renderSessions();
     }
-    
+
     renderSessions() {
         if (!this.sessionsList) return;
-        
+
         const sessionsWithoutProject = this.sessions.filter(s => !s.project_id);
-        
+
         if (sessionsWithoutProject.length === 0) {
             this.sessionsList.innerHTML = `
                 <div class="empty-state-sidebar">
@@ -229,10 +245,10 @@ export class SidebarManager {
             `;
             return;
         }
-        
+
         // Agrupar por fecha
         const groups = this.groupSessionsByDate(sessionsWithoutProject);
-        
+
         this.sessionsList.innerHTML = Object.entries(groups).map(([label, sessions]) => `
             <div class="sessions-group">
                 <div class="group-label">${label}</div>
@@ -247,7 +263,7 @@ export class SidebarManager {
             </div>
         `).join('');
     }
-    
+
     groupSessionsByDate(sessions) {
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -255,17 +271,17 @@ export class SidebarManager {
         yesterday.setDate(yesterday.getDate() - 1);
         const weekAgo = new Date(today);
         weekAgo.setDate(weekAgo.getDate() - 7);
-        
+
         const groups = {
             'Hoy': [],
             'Ayer': [],
             'Últimos 7 días': [],
             'Anteriores': []
         };
-        
+
         sessions.forEach(session => {
             const sessionDate = new Date(session.updated_at || session.created_at);
-            
+
             if (sessionDate >= today) {
                 groups['Hoy'].push(session);
             } else if (sessionDate >= yesterday) {
@@ -276,43 +292,43 @@ export class SidebarManager {
                 groups['Anteriores'].push(session);
             }
         });
-        
+
         // Filtrar grupos vacíos
         return Object.fromEntries(
             Object.entries(groups).filter(([_, sessions]) => sessions.length > 0)
         );
     }
-    
+
     filterSessions(query) {
         const items = this.sessionsList.querySelectorAll('.session-item');
         query = query.toLowerCase();
-        
+
         items.forEach(item => {
             const title = item.querySelector('.session-title').textContent.toLowerCase();
             item.style.display = title.includes(query) ? '' : 'none';
         });
     }
-    
+
     selectSession(sessionId) {
         localStorage.setItem('currentSessionId', sessionId);
-        
+
         // Marcar como activo
         this.sessionsList.querySelectorAll('.session-item').forEach(item => {
             item.classList.toggle('active', item.dataset.sessionId === sessionId);
         });
-        
+
         // Cerrar sidebar en móvil
         this.closeSidebarMobile();
-        
+
         // Disparar evento para que app.js cargue la sesión
         window.dispatchEvent(new CustomEvent('session-selected', { detail: { sessionId } }));
     }
-    
+
     async createNewSession() {
         // Guard anti doble-click
         if (this.isCreatingSession) return;
         this.isCreatingSession = true;
-        
+
         try {
             const response = await fetch(this.config.endpoint, {
                 method: 'POST',
@@ -323,28 +339,28 @@ export class SidebarManager {
                     user_id: 1
                 })
             });
-            
+
             const data = await response.json();
-            
+
             if (data.success && data.session) {
                 localStorage.setItem('currentSessionId', data.session.id);
-                
+
                 // Actualizar UI
                 document.getElementById('chat-title').textContent = 'Nueva conversación';
-                
+
                 // Limpiar mensajes
                 const messagesContainer = document.getElementById('messages-container');
                 const hero = document.getElementById('chat-hero');
                 messagesContainer.innerHTML = '';
                 messagesContainer.appendChild(hero);
                 hero.style.display = 'flex';
-                
+
                 // Recargar lista de sesiones DESDE backend (única fuente de verdad)
                 await this.loadSessions();
-                
+
                 // Disparar evento
-                window.dispatchEvent(new CustomEvent('session-selected', { 
-                    detail: { sessionId: data.session.id } 
+                window.dispatchEvent(new CustomEvent('session-selected', {
+                    detail: { sessionId: data.session.id }
                 }));
             }
         } catch (error) {
@@ -356,24 +372,24 @@ export class SidebarManager {
                 created_at: new Date().toISOString(),
                 updated_at: new Date().toISOString()
             };
-            
+
             const sessions = JSON.parse(localStorage.getItem('local_sessions') || '[]');
             sessions.unshift(newSession);
             localStorage.setItem('local_sessions', JSON.stringify(sessions));
-            
+
             localStorage.setItem('currentSessionId', newSession.id);
             await this.loadSessions();
         } finally {
             this.isCreatingSession = false;
         }
     }
-    
+
     showCreateProjectForm() {
         if (window.projectsManager?.openModal) {
             window.projectsManager.openModal();
         }
     }
-    
+
     async createProject(name, description = '') {
         try {
             const response = await fetch(this.config.projectsEndpoint, {
@@ -386,9 +402,9 @@ export class SidebarManager {
                     user_id: 1
                 })
             });
-            
+
             const data = await response.json();
-            
+
             if (data.success && data.project) {
                 this.projects.push(data.project);
                 localStorage.setItem('local_projects', JSON.stringify(this.projects));
@@ -403,21 +419,21 @@ export class SidebarManager {
                 description,
                 created_at: new Date().toISOString()
             };
-            
+
             this.projects.push(newProject);
             localStorage.setItem('local_projects', JSON.stringify(this.projects));
             this.renderProjects();
         }
     }
-    
+
     formatDate(dateString) {
         if (!dateString) return '';
-        
+
         const date = new Date(dateString);
         const now = new Date();
         const diff = now - date;
         const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        
+
         if (days === 0) {
             return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
         } else if (days === 1) {
@@ -428,7 +444,7 @@ export class SidebarManager {
             return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
         }
     }
-    
+
     escapeHtml(text) {
         if (!text) return '';
         const div = document.createElement('div');

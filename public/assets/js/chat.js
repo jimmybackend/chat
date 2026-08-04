@@ -14,23 +14,23 @@ export class ChatManager {
             endpoint: config.endpoint || 'backend/api/chat/stream.php',
             ...config
         };
-        
+
         this.messagesContainer = null;
         this.messageInput = null;
         this.sendButton = null;
         this.isStreaming = false;
         this.currentMessageElement = null;
-        
+
         // Modo de pensamiento (quick/balanced/deep)
         this.currentThinking = 'balanced';
-        
+
         // Speech synthesis para leer en voz alta
         this.currentUtterance = null;
         this.isSpeaking = false;
-        
+
         this.markdownRenderer = new MarkdownRenderer();
     }
-    
+
     /**
      * Configura la UI del chat
      */
@@ -38,15 +38,16 @@ export class ChatManager {
         this.messagesContainer = messagesContainer;
         this.messageInput = messageInput;
         this.sendButton = sendButton;
-        
+
         this.setupEventListeners();
+        this.setupThinkingSelector();
         this.updateComposerState();
     }
-    
+
     setupEventListeners() {
         // Enviar mensaje con click
         this.sendButton?.addEventListener('click', () => this.sendMessage());
-        
+
         // Enviar mensaje con Enter (Shift+Enter para nueva línea)
         this.messageInput?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -54,12 +55,12 @@ export class ChatManager {
                 this.sendMessage();
             }
         });
-        
+
         // Auto-resize del textarea
         this.messageInput?.addEventListener('input', () => {
             this.messageInput.style.height = 'auto';
             this.messageInput.style.height = Math.min(this.messageInput.scrollHeight, 200) + 'px';
-            
+
             // Mostrar/ocultar hint
             const hint = document.querySelector('.input-hint');
             if (hint) {
@@ -67,64 +68,121 @@ export class ChatManager {
             }
         });
     }
-    
+
+    setupThinkingSelector() {
+        const pill = document.getElementById('pill-thinking');
+        const trigger = pill?.querySelector('.pill-btn');
+        const label = document.getElementById('thinking-label');
+        const options = pill?.querySelectorAll('[data-thinking]');
+        const labels = {
+            quick: 'Rápido',
+            balanced: 'Balanceado',
+            deep: 'Profundo'
+        };
+
+        if (!pill || !trigger || !label || !options?.length) return;
+
+        const updateVisibleState = (mode) => {
+            label.textContent = labels[mode] || labels.balanced;
+            options.forEach((option) => {
+                option.classList.toggle('active', option.dataset.thinking === mode);
+            });
+        };
+
+        const closeMenu = () => {
+            pill.classList.remove('is-open');
+            trigger.setAttribute('aria-expanded', 'false');
+        };
+
+        const initialMode = this.loadThinkingMode();
+        updateVisibleState(initialMode);
+        trigger.setAttribute('aria-expanded', 'false');
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = pill.classList.toggle('is-open');
+            trigger.setAttribute('aria-expanded', String(isOpen));
+        });
+
+        options.forEach((option) => {
+            option.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const mode = option.dataset.thinking;
+                if (!['quick', 'balanced', 'deep'].includes(mode)) return;
+                this.setThinkingMode(mode);
+                updateVisibleState(mode);
+                closeMenu();
+                trigger.blur();
+            });
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!pill.contains(e.target)) closeMenu();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeMenu();
+        });
+    }
+
     /**
      * Actualiza el estado del composer (centrado vs footer)
      */
     updateComposerState() {
         const chatMain = document.getElementById('chat-main');
         const hasMessages = this.messagesContainer?.querySelectorAll('.message').length > 0;
-        
+
         if (chatMain) {
             chatMain.classList.toggle('is-empty', !hasMessages);
         }
-        
+
         // Mostrar/ocultar hero
         const hero = document.getElementById('chat-hero');
         if (hero) {
             hero.style.display = hasMessages ? 'none' : 'flex';
         }
     }
-    
+
     /**
      * Envía un mensaje
      */
     async sendMessage() {
         const content = this.messageInput?.value.trim();
         if (!content || this.isStreaming) return;
-        
+
         // Limpiar input
         this.messageInput.value = '';
         this.messageInput.style.height = 'auto';
-        
+
         // Agregar mensaje del usuario
         this.appendMessage('user', content);
         this.updateComposerState();
-        
+
         // Crear mensaje del asistente (vacío inicialmente)
         const assistantMessageEl = this.appendMessage('assistant', '');
         this.currentMessageElement = assistantMessageEl;
-        
+
         // Iniciar streaming
         await this.startStreaming(content, assistantMessageEl);
     }
-    
+
     /**
      * Inicia el streaming de respuesta
      */
     async startStreaming(userMessage, messageElement) {
         this.isStreaming = true;
         this.sendButton.disabled = true;
-        
+
         // Cancelar cualquier lectura en curso
         this.stopSpeaking();
-        
+
         const contentDiv = messageElement.querySelector('.message-body');
         let fullContent = '';
-        
+
         // Preparar opciones según modo de pensamiento
         const thinkingOptions = this.getThinkingOptions();
-        
+
         try {
             const response = await fetch(this.config.endpoint, {
                 method: 'POST',
@@ -137,39 +195,39 @@ export class ChatManager {
                     options: thinkingOptions
                 })
             });
-            
+
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);
             }
-            
+
             const reader = response.body.getReader();
             const decoder = new TextDecoder();
-            
+
             while (true) {
                 const { done, value } = await reader.read();
-                
+
                 if (done) break;
-                
+
                 const chunk = decoder.decode(value, { stream: true });
                 fullContent += chunk;
-                
+
                 // Renderizar markdown
                 contentDiv.innerHTML = this.markdownRenderer.render(fullContent) + '<span class="streaming-cursor"></span>';
-                
+
                 // Scroll al final
                 this.scrollToBottom();
             }
-            
+
             // Remover cursor parpadeante
             const cursor = contentDiv.querySelector('.streaming-cursor');
             cursor?.remove();
-            
+
             // Guardar sessionId si es nueva sesión
             if (!this.config.sessionId) {
                 // Extraer sessionId de la respuesta si está disponible
                 // O mantener temporal
             }
-            
+
         } catch (error) {
             console.error('Streaming error:', error);
             contentDiv.innerHTML = '<span class="system-message">Error al obtener respuesta. Inténtalo de nuevo.</span>';
@@ -179,7 +237,7 @@ export class ChatManager {
             this.messageInput?.focus();
         }
     }
-    
+
     /**
      * Obtiene las opciones según el modo de pensamiento seleccionado
      */
@@ -194,7 +252,7 @@ export class ChatManager {
                 return { temperature: 0.7, thinking: 'off' };
         }
     }
-    
+
     /**
      * Establece el modo de pensamiento
      */
@@ -202,7 +260,7 @@ export class ChatManager {
         this.currentThinking = mode;
         localStorage.setItem('thinking_mode', mode);
     }
-    
+
     /**
      * Carga el modo de pensamiento guardado
      */
@@ -213,7 +271,7 @@ export class ChatManager {
         }
         return this.currentThinking;
     }
-    
+
     /**
      * Detener lectura en voz alta
      */
@@ -224,13 +282,13 @@ export class ChatManager {
         this.isSpeaking = false;
         this.currentUtterance = null;
     }
-    
+
     /**
      * Leer mensaje en voz alta
      */
     speakText(text, button) {
         if (!window.speechSynthesis) return;
-        
+
         // Si ya está hablando, detener
         if (this.isSpeaking) {
             this.stopSpeaking();
@@ -238,39 +296,39 @@ export class ChatManager {
             button.innerHTML = `🔊 Escuchar`;
             return;
         }
-        
+
         // Cancelar lecturas anteriores
         window.speechSynthesis.cancel();
-        
+
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'es-ES';
         utterance.rate = 1.0;
         utterance.pitch = 1.0;
-        
+
         utterance.onstart = () => {
             this.isSpeaking = true;
             this.currentUtterance = utterance;
             button.classList.add('listening');
             button.innerHTML = `⏹ Detener`;
         };
-        
+
         utterance.onend = () => {
             this.isSpeaking = false;
             this.currentUtterance = null;
             button.classList.remove('listening');
             button.innerHTML = `🔊 Escuchar`;
         };
-        
+
         utterance.onerror = () => {
             this.isSpeaking = false;
             this.currentUtterance = null;
             button.classList.remove('listening');
             button.innerHTML = `🔊 Escuchar`;
         };
-        
+
         window.speechSynthesis.speak(utterance);
     }
-    
+
     /**
      * Compartir mensaje
      */
@@ -287,7 +345,7 @@ export class ChatManager {
                 // Si el usuario cancela o falla, usar fallback
             }
         }
-        
+
         // Fallback: copiar al portapapeles
         try {
             await navigator.clipboard.writeText(text);
@@ -296,7 +354,7 @@ export class ChatManager {
             console.error('Error al compartir:', e);
         }
     }
-    
+
     /**
      * Ramificar chat desde un mensaje
      */
@@ -304,19 +362,19 @@ export class ChatManager {
         // Recopilar el historial de mensajes DESDE el inicio HASTA ese mensaje (inclusive)
         const messages = this.messagesContainer?.querySelectorAll('.message') || [];
         const history = [];
-        
+
         messages.forEach(msg => {
             const role = msg.classList.contains('user') ? 'user' : 'assistant';
             const content = msg.querySelector('.message-body')?.textContent || '';
             history.push({ role, content });
         });
-        
+
         // Obtener el título actual
         const currentTitle = document.getElementById('chat-title')?.textContent || 'Conversación';
         const newTitle = currentTitle + ' (rama)';
-        
+
         let newSessionId = null;
-        
+
         // Intentar crear sesión nueva en backend
         try {
             const response = await fetch('backend/api/sessions.php', {
@@ -328,12 +386,12 @@ export class ChatManager {
                     user_id: 1
                 })
             });
-            
+
             if (response.ok) {
                 const data = await response.json();
                 if (data.session && data.session.id) {
                     newSessionId = data.session.id;
-                    
+
                     // Guardar historial en backend (si existe endpoint)
                     try {
                         await fetch('backend/api/sessions.php', {
@@ -353,7 +411,7 @@ export class ChatManager {
         } catch (e) {
             // Backend no disponible, usar localStorage
         }
-        
+
         // Si no hay backend, crear en localStorage
         if (!newSessionId) {
             newSessionId = 'local_branch_' + Date.now();
@@ -365,40 +423,40 @@ export class ChatManager {
                 updated_at: new Date().toISOString()
             });
             localStorage.setItem('local_sessions', JSON.stringify(sessions));
-            
+
             // Guardar historial en localStorage
             localStorage.setItem('branch_history_' + newSessionId, JSON.stringify(history));
         }
-        
+
         // Recargar sidebar para mostrar la nueva sesión
         if (window.sidebarManager) {
             await window.sidebarManager.loadSessions();
         }
-        
+
         // Cambiar UI a la nueva sesión
         localStorage.setItem('currentSessionId', newSessionId);
         this.updateConfig({ sessionId: newSessionId });
-        
+
         const chatTitle = document.getElementById('chat-title');
         if (chatTitle) chatTitle.textContent = newTitle;
-        
+
         // Limpiar y renderizar historial copiado
         this.clearMessages();
-        
+
         // Renderizar mensajes del historial
         if (this.messagesContainer) {
             history.forEach(msg => {
                 this.appendMessage(msg.role, msg.content);
             });
         }
-        
+
         const hero = document.getElementById('chat-hero');
         if (hero) hero.style.display = 'none';
         this.updateComposerState();
-        
+
         this.showToast('Rama creada en nuevo chat');
     }
-    
+
     /**
      * Navegar a una sesión
      */
@@ -411,7 +469,7 @@ export class ChatManager {
         if (hero) hero.style.display = 'flex';
         this.updateComposerState();
     }
-    
+
     /**
      * Mostrar toast notification
      */
@@ -424,26 +482,26 @@ export class ChatManager {
             toast.className = 'toast-notification';
             document.body.appendChild(toast);
         }
-        
+
         toast.textContent = message;
         toast.style.opacity = '1';
-        
+
         setTimeout(() => {
             toast.style.opacity = '0';
         }, duration);
     }
-    
+
     /**
      * Agrega un mensaje al contenedor con las 4 acciones: Copiar, Escuchar, Compartir, Ramificar
      */
     appendMessage(role, content) {
         const messageDiv = document.createElement('div');
         messageDiv.className = `message ${role}`;
-        
+
         if (role === 'assistant') {
             // Extraer texto plano para las acciones
             const textContent = this.escapeHtml(content);
-            
+
             messageDiv.innerHTML = `
                 <div class="message-header">
                     <div class="assistant-avatar">
@@ -488,7 +546,7 @@ export class ChatManager {
                     </button>
                 </div>
             `;
-            
+
             // Configurar listeners para las acciones
             this.setupMessageActions(messageDiv, content);
         } else {
@@ -496,23 +554,23 @@ export class ChatManager {
                 <div class="message-body">${this.escapeHtml(content)}</div>
             `;
         }
-        
+
         this.messagesContainer?.appendChild(messageDiv);
         this.scrollToBottom();
-        
+
         return messageDiv;
     }
-    
+
     /**
      * Configura los listeners para las acciones del mensaje
      */
     setupMessageActions(messageDiv, originalContent) {
         const actions = messageDiv.querySelectorAll('.action-btn');
-        
+
         actions.forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const action = btn.dataset.action;
-                
+
                 switch (action) {
                     case 'copy':
                         // Obtener el textContent real del mensaje (no HTML)
@@ -520,17 +578,17 @@ export class ChatManager {
                         const textToCopy = messageBody ? messageBody.textContent : originalContent;
                         this.copyText(textToCopy, btn);
                         break;
-                        
+
                     case 'speak':
                         // Extraer solo el texto (sin HTML)
                         const textToSpeak = messageDiv.querySelector('.message-body').innerText;
                         this.speakText(textToSpeak, btn);
                         break;
-                        
+
                     case 'share':
                         this.shareMessage(originalContent);
                         break;
-                        
+
                     case 'branch':
                         // Usar un ID único basado en el contenido
                         const messageId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
@@ -540,13 +598,13 @@ export class ChatManager {
             });
         });
     }
-    
+
     /**
      * Copiar texto al portapapeles con fallback robusto
      */
     async copyText(text, button) {
         if (!text || !text.trim()) return false;
-        
+
         try {
             if (navigator.clipboard && window.isSecureContext) {
                 await navigator.clipboard.writeText(text);
@@ -570,7 +628,7 @@ export class ChatManager {
             return ok;
         }
     }
-    
+
     /**
      * Mostrar feedback visual de "Copiado"
      */
@@ -583,13 +641,13 @@ export class ChatManager {
             ¡Copiado!
         `;
         button.classList.add('copied');
-        
+
         setTimeout(() => {
             button.innerHTML = originalHTML;
             button.classList.remove('copied');
         }, 2000);
     }
-    
+
     /**
      * Limpia todos los mensajes
      */
@@ -602,14 +660,14 @@ export class ChatManager {
         }
         this.updateComposerState();
     }
-    
+
     /**
      * Actualiza configuración
      */
     updateConfig(newConfig) {
         this.config = { ...this.config, ...newConfig };
     }
-    
+
     /**
      * Scroll al final del chat
      */
@@ -618,7 +676,7 @@ export class ChatManager {
             this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
         }
     }
-    
+
     /**
      * Escapa HTML para prevenir XSS
      */
