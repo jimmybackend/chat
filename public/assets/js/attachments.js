@@ -325,8 +325,7 @@ export class AttachmentsManager {
                 if (attachment?.type === 'pasted_text') {
                     this.showPastePreview(attachment.content);
                 } else if (attachment?.type === 'image') {
-                    // Podría abrir un modal con la imagen en grande
-                    console.log('Imagen:', attachment.name);
+                    this.showToast?.('Imagen adjunta: ' + attachment.name);
                 }
             });
         });
@@ -367,11 +366,3 @@ export class AttachmentsManager {
         this.updatePreviewContainer();
     }
 }
-
-// Hacer disponible globalmente
-window.attachmentsManager = null;
-
-// Inicializar cuando el DOM esté listo
-document.addEventListener('DOMContentLoaded', () => {
-    window.attachmentsManager = new AttachmentsManager();
-});

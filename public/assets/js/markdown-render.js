@@ -6,6 +6,13 @@
 export class MarkdownRenderer {
     constructor() {
         this.codeBlockCounter = 0;
+        document.addEventListener('click', (event) => {
+            const toggle = event.target.closest('[data-code-toggle]');
+            if (!toggle) return;
+            const block = document.getElementById(toggle.dataset.codeToggle);
+            block?.classList.toggle('maximized');
+            toggle.textContent = block?.classList.contains('maximized') ? 'Mostrar menos' : 'Mostrar más';
+        });
     }
     
     render(markdown) {
@@ -111,8 +118,8 @@ export class MarkdownRenderer {
             Copiar
         </button>
     </div>
-    <pre${isLong ? ' style="max-height: 320px; overflow-y: auto;"' : ''}><code id="${blockId}-content" class="language-${langName}">${highlightedCode}</code></pre>
-    ${isLong ? '<button class="show-more-btn" onclick="document.getElementById(\'' + blockId + '\').classList.toggle(\'maximized\'); this.textContent = this.textContent === \'Mostrar más\' ? \'Mostrar menos\' : \'Mostrar más\'">Mostrar más</button>' : ''}
+    <pre class="${isLong ? 'is-long' : ''}"><code id="${blockId}-content" class="language-${langName}">${highlightedCode}</code></pre>
+    ${isLong ? '<button class="show-more-btn" data-code-toggle="' + blockId + '">Mostrar más</button>' : ''}
 </div>
 `;
         });
@@ -152,14 +159,3 @@ export class MarkdownRenderer {
         });
     }
 }
-
-// Hacer disponible globalmente
-window.markdownRenderer = null;
-
-// Inicializar cuando el DOM esté listo
-document.addEventListener('DOMContentLoaded', () => {
-    window.markdownRenderer = new MarkdownRenderer();
-    
-    // Setup copy buttons para bloques existentes
-    window.markdownRenderer.setupCopyButtons();
-});

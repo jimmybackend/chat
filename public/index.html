@@ -36,9 +36,9 @@
 <body>
     <div class="app-container">
         <!-- Sidebar -->
-        <aside id="chat-sidebar" class="">
+        <aside id="chat-sidebar" aria-label="Navegación de conversaciones">
             <div class="sidebar-header">
-                <button id="new-session-btn" class="btn-new-session">
+                <button id="new-session-btn" class="btn-new-session" type="button">
                     <svg class="icon icon-plus" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M8 3.5V12.5M3.5 8H12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                     </svg>
@@ -52,8 +52,9 @@
                     <input 
                         type="text" 
                         id="session-search" 
-                        placeholder="Buscar..."
+                        placeholder="Buscar conversaciones..."
                         autocomplete="off"
+                        aria-label="Buscar conversaciones"
                     >
                 </div>
             </div>
@@ -62,14 +63,14 @@
             <div class="sidebar-section">
                 <div class="section-label">HERRAMIENTAS IA</div>
                 <div id="tools-links" class="tools-links">
-                    <a href="https://chat.qwen.ai" target="_blank" class="tool-link" title="Qwen Studio">
+                    <a href="https://chat.qwen.ai" target="_blank" rel="noopener noreferrer" class="tool-link" title="Qwen Studio">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M2.5 8L5.5 11L13.5 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                             <path d="M2.5 13.5H5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                         </svg>
                         Codex / Qwen
                     </a>
-                    <a href="https://github.com" target="_blank" class="tool-link" title="GitHub">
+                    <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="tool-link" title="GitHub">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M8 1.5C4.5 1.5 1.5 4.5 1.5 8C1.5 10.8 3.4 13.2 6 13.9C6.3 14 6.4 13.8 6.4 13.6V12.3C6.4 12.1 6.3 12 6.1 11.9C4.5 12 4 10.8 4 10.8C4 10.8 3.5 9.5 4.5 9.5C4.5 9.5 4.3 8.5 5.2 8.5C4.4 8.4 4 7.7 4 7.7C4 7 4.5 6.5 4.5 6.5C5.5 7.2 6.8 7 7.5 6.7C7.6 6.2 7.9 5.8 8.3 5.5C6.9 5.4 5.8 4.5 5.8 4.5C5.8 4.5 7.5 4.5 8.5 5.2C9.3 5 10.2 5 11 5.2C12 4.5 13.7 4.5 13.7 4.5C13.7 4.5 12.6 5.4 11.2 5.5C11.6 5.8 11.9 6.2 12 6.7C12.7 7 14 7.2 13.2 8.5C13.2 8.5 12.7 9.8 11.1 9.7C10.9 9.8 10.8 10 10.8 10.2V12.3C10.8 12.5 10.9 12.7 11.2 12.6C13.8 11.9 15.7 9.5 15.7 6.7C15.7 4.5 14.8 2.5 13.3 1.2C11.8 0.1 10 1.5 8 1.5Z" fill="currentColor"/>
                         </svg>
@@ -81,7 +82,7 @@
             <!-- Sección PROYECTOS -->
             <div class="sidebar-section">
                 <div class="section-label">PROYECTOS</div>
-                <button id="create-project-btn" class="btn-create-project">
+                <button id="create-project-btn" class="btn-create-project" type="button">
                     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M3.5 7H10.5M7 3.5V10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                     </svg>
@@ -117,7 +118,7 @@
             </div>
             
             <!-- Botón toggle del sidebar (desktop) -->
-            <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle sidebar">
+            <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Ocultar o mostrar barra lateral">
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M7.5 5L12.5 10L7.5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -129,14 +130,15 @@
             <!-- Header -->
             <header class="chat-header">
                 <div class="header-left">
-                    <button id="sidebar-toggle-mobile" class="sidebar-toggle-mobile" aria-label="Open sidebar">
+                    <button id="sidebar-toggle-mobile" class="sidebar-toggle-mobile" aria-label="Abrir barra lateral">
                         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M3.33337 5H16.6667M3.33337 10H16.6667M3.33337 15H16.6667" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                         </svg>
                     </button>
-                    <h1 class="chat-title" id="chat-title" contenteditable="true">Nueva conversación</h1>
+                    <h1 class="chat-title" id="chat-title" contenteditable="true" role="textbox" aria-label="Título de la conversación" spellcheck="false">Nueva conversación</h1>
                 </div>
-                <select id="model-selector" class="model-selector">
+                <label class="sr-only" for="model-selector">Modelo de IA</label>
+                <select id="model-selector" class="model-selector" aria-label="Seleccionar modelo de IA">
                     <option value="anthropic.claude-3-5-sonnet-20241022-v2:0">Claude 3.5 Sonnet v2</option>
                     <option value="anthropic.claude-3-opus-20240229-v1:0">Claude 3 Opus</option>
                     <option value="anthropic.claude-3-sonnet-20240229-v1:0" selected>Claude 3 Sonnet</option>
@@ -146,7 +148,7 @@
             </header>
 
             <!-- Contenedor de mensajes -->
-            <div id="messages-container">
+            <div id="messages-container" role="log" aria-live="polite" aria-relevant="additions text">
                 <!-- Empty state / Hero -->
                 <div id="chat-hero" class="chat-hero">
                     <div class="hero-logo">
@@ -158,7 +160,7 @@
                     </div>
                     <h2 class="hero-title">¿En qué puedo ayudarte?</h2>
                     <p class="hero-subtitle">Soy tu asistente de IA. Pregúntame lo que necesites.</p>
-                    <div id="chat-suggestions" class="chat-suggestions">
+                    <div id="chat-suggestions" class="chat-suggestions" aria-label="Sugerencias de prompts">
                         <button class="suggestion-chip" data-prompt="Explícame un concepto complejo de forma simple">
                             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M2.33337 7H11.6667M2.33337 3.5H8.16671M2.33337 10.5H9.33337" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
@@ -199,6 +201,7 @@
                         <div class="input-content">
                             <textarea 
                                 id="message-input" 
+                                aria-label="Mensaje"
                                 placeholder="Escribe un mensaje..."
                                 rows="1"
                             ></textarea>
@@ -211,13 +214,13 @@
                             </button>
                             <!-- Input file hidden para adjuntar archivos -->
                             <input type="file" id="file-input" hidden multiple accept="image/*,.pdf,.txt,.md,.csv,.js,.php,.py,.html,.css,.json,.xlsx,.docx">
-                            <div class="toolbar-right" style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+                            <div class="toolbar-right">
                                 <!-- Pill de Modo de Pensamiento -->
                                 <div class="pill pill-thinking" id="pill-thinking">
-                                    <button class="pill-btn" type="button">
+                                    <button class="pill-btn" type="button" aria-haspopup="menu" aria-expanded="false">
                                         🧠 <span id="thinking-label">Balanceado</span> ▾
                                     </button>
-                                    <div class="pill-dropdown">
+                                    <div class="pill-dropdown" role="menu">
                                         <button data-thinking="quick" type="button">⚡ Rápido (temp 0.3)</button>
                                         <button data-thinking="balanced" type="button" class="active">⚖️ Balanceado (temp 0.7)</button>
                                         <button data-thinking="deep" type="button">🧠 Profundo (thinking: deep)</button>
@@ -242,11 +245,11 @@
     <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
 
     <!-- Modal de Preferencias -->
-    <div id="settings-modal" class="settings-modal">
+    <div id="settings-modal" class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div class="modal-backdrop"></div>
         <div class="modal-content">
             <div class="modal-header">
-                <h3 class="modal-title">Preferencias de usuario</h3>
+                <h3 class="modal-title" id="settings-title">Preferencias de usuario</h3>
                 <button class="modal-close" aria-label="Cerrar modal">
                     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
@@ -285,111 +288,6 @@
     </div>
 
     <!-- Scripts como módulos ES6 -->
-    <script type="module">
-        import { ChatManager } from './assets/js/chat.js';
-        import { SidebarManager } from './assets/js/sidebar.js';
-        import { SettingsManager } from './assets/js/settings.js';
-        import { AttachmentsManager } from './assets/js/attachments.js';
-        import { ProjectsManager } from './assets/js/projects.js';
-
-        // Inicializar preferencias primero
-        const settings = new SettingsManager();
-
-        // Inicializar attachments manager
-        const attachments = new AttachmentsManager();
-
-        // Inicializar projects manager
-        const projects = new ProjectsManager();
-
-        // Inicializar sidebar
-        const sidebar = new SidebarManager({
-            endpoint: 'backend/api/sessions.php'
-        });
-
-        // Inicializar chat manager
-        const chat = new ChatManager({
-            sessionId: localStorage.getItem('currentSessionId') || null,
-            userId: 1,
-            modelId: settings.getDefaultModel(),
-            endpoint: 'backend/api/chat/stream.php'
-        });
-
-        // Configurar UI del chat
-        chat.setupUI(
-            document.getElementById('messages-container'),
-            document.getElementById('message-input'),
-            document.getElementById('send-button')
-        );
-
-        // Escuchar eventos del sidebar
-        window.addEventListener('session-selected', (e) => {
-            chat.updateConfig({ sessionId: e.detail.sessionId });
-            document.getElementById('chat-title').textContent = `Sesión ${e.detail.sessionId}`;
-            chat.clearMessages();
-            document.getElementById('chat-hero').style.display = 'none';
-            chat.updateComposerState();
-        });
-
-        // Actualizar modelo seleccionado
-        document.getElementById('model-selector').addEventListener('change', (e) => {
-            chat.updateConfig({ modelId: e.target.value });
-        });
-
-        // Auto-resize del textarea
-        const messageInput = document.getElementById('message-input');
-        messageInput.addEventListener('input', function() {
-            this.style.height = 'auto';
-            this.style.height = Math.min(this.scrollHeight, 200) + 'px';
-            
-            const hint = document.querySelector('.input-hint');
-            if (this.value.trim()) {
-                hint.style.opacity = '0';
-            } else {
-                hint.style.opacity = '1';
-            }
-        });
-
-        // Toggle sidebar en desktop
-        const sidebarToggle = document.getElementById('sidebar-toggle');
-        const chatSidebar = document.getElementById('chat-sidebar');
-        
-        sidebarToggle?.addEventListener('click', () => {
-            chatSidebar.classList.toggle('collapsed');
-            const isCollapsed = chatSidebar.classList.contains('collapsed');
-            localStorage.setItem('sidebar-collapsed', isCollapsed);
-        });
-
-        // Toggle sidebar en móvil
-        const sidebarToggleMobile = document.getElementById('sidebar-toggle-mobile');
-        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
-        
-        sidebarToggleMobile?.addEventListener('click', () => {
-            chatSidebar.classList.add('open');
-            sidebarBackdrop.classList.add('visible');
-        });
-
-        sidebarBackdrop?.addEventListener('click', () => {
-            chatSidebar.classList.remove('open');
-            sidebarBackdrop.classList.remove('visible');
-        });
-
-        // Sugerencias clickeables
-        document.querySelectorAll('.suggestion-chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                const prompt = chip.dataset.prompt;
-                if (prompt) {
-                    messageInput.value = prompt;
-                    messageInput.focus();
-                    messageInput.dispatchEvent(new Event('input'));
-                }
-            });
-        });
-
-        // Título editable
-        const chatTitle = document.getElementById('chat-title');
-        chatTitle?.addEventListener('blur', () => {
-            console.log('Título actualizado:', chatTitle.textContent);
-        });
-    </script>
+    <script type="module" src="./assets/js/app.js"></script>
 </body>
 </html>

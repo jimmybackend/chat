@@ -199,15 +199,6 @@ export class SettingsManager {
     }
     
     showSaveFeedback() {
-        // Podría mostrar un toast aquí
-        console.log('Preferencias guardadas');
+        window.app?.chat?.showToast?.('Preferencias guardadas');
     }
 }
-
-// Hacer disponible globalmente
-window.settingsManager = null;
-
-// Inicializar cuando el DOM esté listo
-document.addEventListener('DOMContentLoaded', () => {
-    window.settingsManager = new SettingsManager();
-});

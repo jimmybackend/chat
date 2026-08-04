@@ -51,6 +51,35 @@ export class SidebarManager {
         
         // Crear proyecto
         this.createProjectBtn?.addEventListener('click', () => this.showCreateProjectForm());
+
+        // Navegación renderizada dinámicamente sin handlers inline
+        this.projectsList?.addEventListener('click', (e) => {
+            const header = e.target.closest('.project-folder-header');
+            if (header?.dataset.projectId) {
+                this.toggleProjectFolder(header.dataset.projectId);
+            }
+            const session = e.target.closest('.session-item');
+            if (session?.dataset.sessionId) {
+                this.selectSession(session.dataset.sessionId);
+            }
+        });
+
+        this.sessionsList?.addEventListener('click', (e) => {
+            const session = e.target.closest('.session-item');
+            if (session?.dataset.sessionId) {
+                this.selectSession(session.dataset.sessionId);
+            }
+        });
+
+        const handleKeyboardActivate = (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const interactive = e.target.closest('.session-item, .project-folder-header');
+            if (!interactive) return;
+            e.preventDefault();
+            interactive.click();
+        };
+        this.projectsList?.addEventListener('keydown', handleKeyboardActivate);
+        this.sessionsList?.addEventListener('keydown', handleKeyboardActivate);
         
         // Toggle sidebar desktop
         this.sidebarToggle?.addEventListener('click', () => this.toggleSidebar());
@@ -126,8 +155,8 @@ export class SidebarManager {
         
         this.projectsList.innerHTML = this.projects.map(project => `
             <div class="project-folder" data-project-id="${project.id}">
-                <div class="project-folder-header" onclick="window.sidebarManager.toggleProjectFolder(${project.id})">
-                    <div style="display:flex;align-items:center;gap:8px;">
+                <div class="project-folder-header" data-project-id="${project.id}" role="button" tabindex="0">
+                    <div class="project-folder-label">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                             <path d="M2 3C2 2.44772 2.44772 2 3 2H5.5L7.5 4H13C13.5523 4 14 4.44772 14 5V12C14 12.5523 13.5523 13 13 13H3C2.44772 13 2 12.5523 2 12V3Z" stroke="currentColor" stroke-width="1"/>
                         </svg>
@@ -148,11 +177,11 @@ export class SidebarManager {
         const projectSessions = this.sessions.filter(s => s.project_id === project.id);
         
         if (projectSessions.length === 0) {
-            return '<div style="font-size:12px;color:var(--text-tertiary);padding:8px 12px;">Sin conversaciones</div>';
+            return '<div class="empty-state-sidebar">Sin conversaciones</div>';
         }
         
         return projectSessions.map(session => `
-            <div class="session-item" data-session-id="${session.id}" onclick="window.sidebarManager.selectSession('${session.id}')">
+            <div class="session-item" data-session-id="${session.id}" role="button" tabindex="0">
                 <div class="session-title">${this.escapeHtml(session.title || 'Sin título')}</div>
                 <div class="session-meta">
                     <span>${this.formatDate(session.updated_at)}</span>
@@ -208,7 +237,7 @@ export class SidebarManager {
             <div class="sessions-group">
                 <div class="group-label">${label}</div>
                 ${sessions.map(session => `
-                    <div class="session-item" data-session-id="${session.id}" onclick="window.sidebarManager.selectSession('${session.id}')">
+                    <div class="session-item" data-session-id="${session.id}" role="button" tabindex="0">
                         <div class="session-title">${this.escapeHtml(session.title || 'Sin título')}</div>
                         <div class="session-meta">
                             <span>${this.formatDate(session.updated_at)}</span>
@@ -340,12 +369,9 @@ export class SidebarManager {
     }
     
     showCreateProjectForm() {
-        const name = prompt('Nombre del proyecto:');
-        if (!name) return;
-        
-        const description = prompt('Descripción (opcional):') || '';
-        
-        this.createProject(name, description);
+        if (window.projectsManager?.openModal) {
+            window.projectsManager.openModal();
+        }
     }
     
     async createProject(name, description = '') {
@@ -410,11 +436,3 @@ export class SidebarManager {
         return div.innerHTML;
     }
 }
-
-// Hacer disponible globalmente para los handlers onclick
-window.sidebarManager = null;
-
-// Inicializar cuando el DOM esté listo
-document.addEventListener('DOMContentLoaded', () => {
-    window.sidebarManager = new SidebarManager();
-});
