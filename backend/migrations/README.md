@@ -1,76 +1,49 @@
 # Migraciones de Base de Datos
 
-## Orden de Ejecución
+Estas migraciones definen el esquema MySQL 8 para la aplicación SaaS de chat/IA.
 
-Las migraciones deben ejecutarse en el siguiente orden:
+## Orden de ejecución
 
-1. **001_initial_schema.sql** - Esquema inicial completo con todas las tablas
-2. **002_add_tables_and_fixes.sql** - Correcciones de charset y tablas adicionales
+1. `001_initial_schema.sql` - esquema completo para instalaciones nuevas.
+2. `002_add_tables_and_fixes.sql` - migración de compatibilidad reservada; no aplica cambios en instalaciones nuevas.
 
-## Instrucciones de Ejecución
-
-### Paso 1: Crear la base de datos
+## Crear la base de datos
 
 ```sql
-DROP DATABASE IF EXISTS adbbmis1_Cloud;
 CREATE DATABASE adbbmis1_Cloud CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE adbbmis1_Cloud;
 ```
 
-### Paso 2: Ejecutar migración 001
+## Ejecutar migraciones
 
 ```bash
 mysql -u tu_usuario -p adbbmis1_Cloud < backend/migrations/001_initial_schema.sql
-```
-
-### Paso 3: Ejecutar migración 002
-
-```bash
 mysql -u tu_usuario -p adbbmis1_Cloud < backend/migrations/002_add_tables_and_fixes.sql
 ```
 
-## Notas Importantes
+## Convenciones del esquema
 
-### Migración 001
-- Contiene el esquema COMPLETO de la base de datos
-- Incluye todas las tablas, índices, AUTO_INCREMENT y foreign keys
-- Los charsets originales se mantienen (utf8mb3 donde corresponda, utf8mb4_0900_ai_ci donde corresponda)
-- No incluye datos de ejemplo, solo estructura
+- Motor: InnoDB.
+- MySQL: 8.x.
+- Charset: `utf8mb4`.
+- Collation: `utf8mb4_unicode_ci`.
+- Las tablas y columnas legacy conservan sus nombres actuales para no romper el backend existente.
+- Las tablas nuevas mantienen compatibilidad con el estilo actual del backend.
+- Los secretos externos se almacenan cifrados por la aplicación, nunca como texto plano.
 
-### Migración 002
-- Convierte todas las tablas a utf8mb4 con collation utf8mb4_unicode_ci
-- Agrega las tablas nuevas: `ModelConfigs`, `GithubConnections`, `MessageAttachments`
-- Agrega columna `chat_preferences` a la tabla `Users`
-- Agrega índices FULLTEXT para búsqueda en `ChatMessages.content` y `ChatSessions.title`
-- Inserta datos iniciales en `ModelConfigs`
-- Es idempotente donde sea posible (usa `IF NOT EXISTS` en CREATE TABLE)
+## Módulos lógicos
 
-## Tablas Incluidas en 001_initial_schema.sql
+- Core/usuarios: `Users`, `AccessControl`, `calls`.
+- Chat: `ChatSessions`, `ChatMessages`, `MessageAttachments`, `SessionContextBlocks`, `PromptCompilations`, `ToolCalls`.
+- Proyectos/código: `Projects`, `ProjectSources`, `SourceChunks`, `ProjectContext`, `FileVersions`, `LintAttempts`.
+- IA/embeddings/analítica: `ModelConfigs`, `EmbeddingJobs`, `ChunkEmbeddings`, `TokenUsage`.
+- Storage S3: `FileS3`, `S3Folders`, `FileS3_RepairControl`, `FileS3_RepairLog`.
+- Integraciones: `GithubConnections`.
 
-1. AccessControl
-2. calls
-3. ChatMessages
-4. ChatSessions
-5. ChunkEmbeddings
-6. EmbeddingJobs
-7. FileS3
-8. FileS3_RepairControl
-9. FileS3_RepairLog
-10. FileVersions
-11. LintAttempts
-12. ProjectContext
-13. Projects
-14. ProjectSources
-15. PromptCompilations
-16. S3Folders
-17. SessionContextBlocks
-18. SourceChunks
-19. TokenUsage
-20. ToolCalls
-21. Users
+## Notas de compatibilidad
 
-## Tablas Agregadas en 002_add_tables_and_fixes.sql
+`001_initial_schema.sql` contiene todo lo necesario para una instalación nueva: tablas, índices, claves foráneas, `AUTO_INCREMENT`, índices `FULLTEXT` y datos esenciales de `ModelConfigs`.
 
-1. ModelConfigs
-2. GithubConnections
-3. MessageAttachments
+`002_add_tables_and_fixes.sql` queda como migración segura/no-op para mantener el orden histórico. No debe usarse como parche de charset en instalaciones nuevas porque el esquema inicial ya nace con `utf8mb4_unicode_ci`.
+
+Para bases existentes creadas con migraciones antiguas, genera una migración dedicada contra el estado real de producción antes de aplicar cambios destructivos o renombrados.

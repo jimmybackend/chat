@@ -1,46 +1,21 @@
--- phpMyAdmin SQL Dump
--- version 5.2.2
--- https://www.phpmyadmin.net/
---
--- Servidor: localhost:3306
--- Tiempo de generación: 03-08-2026 a las 10:55:53
--- Versión del servidor: 8.0.46-37
--- Versión de PHP: 8.3.31
+-- Initial database schema for the chat SaaS application.
+-- MySQL 8 compatible.
+-- All textual objects use utf8mb4 / utf8mb4_unicode_ci.
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
 SET time_zone = "+00:00";
-
-
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
-
---
--- Base de datos: `adbbmis1_Cloud`
---
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `AccessControl`
---
+START TRANSACTION;
 
 CREATE TABLE `AccessControl` (
   `id` int NOT NULL,
   `user_id` int DEFAULT NULL,
   `date_time` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `action` enum('Inicio de Sesión','Cierre de Sesión','Cambio de Contraseña','Otro') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `ip_address` varchar(45) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
-  `action_details` text CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+  `action` enum('Inicio de Sesión','Cierre de Sesión','Cambio de Contraseña','Otro') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip_address` varchar(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `action_details` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `calls`
---
 
 CREATE TABLE `calls` (
   `id` bigint UNSIGNED NOT NULL,
@@ -53,67 +28,55 @@ CREATE TABLE `calls` (
   `accepted_at` datetime DEFAULT NULL,
   `rejected_at` datetime DEFAULT NULL,
   `ended_at` datetime DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `ChatMessages`
---
 
 CREATE TABLE `ChatMessages` (
   `id_` int NOT NULL,
   `session_id_` int NOT NULL,
   `user_id_` int NOT NULL,
-  `role` enum('system','user','assistant','tool') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `content_type` enum('text','image','video','audio','file') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL DEFAULT 'text',
-  `content` longtext CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `s3_key` varchar(1024) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
-  `mime_type` varchar(128) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
+  `role` enum('system','user','assistant','tool') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `content_type` enum('text','image','video','audio','file') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'text',
+  `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `s3_key` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `mime_type` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `size_bytes` bigint DEFAULT NULL,
-  `thumb_s3_key` varchar(1024) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
+  `thumb_s3_key` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `duration_ms` int DEFAULT NULL,
-  `model_id` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
-  `stop_reason` varchar(32) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
+  `model_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `stop_reason` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `prompt_tokens` int DEFAULT NULL,
   `completion_tokens` int DEFAULT NULL,
   `latency_ms` int DEFAULT NULL,
-  `meta` text CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci,
+  `meta` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `is_primordial` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 = El usuario marcó esta respuesta como verdad absoluta/primordial',
-  `phase` enum('compile','respond','lint_fix','embedding') COLLATE utf8mb3_unicode_ci NOT NULL DEFAULT 'respond' COMMENT 'Fase del pipeline en la que se generó este mensaje',
+  `phase` enum('compile','respond','lint_fix','embedding') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'respond' COMMENT 'Fase del pipeline en la que se generó este mensaje',
   `parent_msg_id` int DEFAULT NULL COMMENT 'Para rastrear ediciones o reintentos de un mensaje anterior',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `ChatSessions`
---
 
 CREATE TABLE `ChatSessions` (
   `id_` int NOT NULL,
   `user_id_` int NOT NULL,
   `project_id_` int DEFAULT NULL,
-  `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
-  `model_id` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `provider` varchar(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
-  `status` enum('open','archived','closed') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL DEFAULT 'open',
-  `meta` text CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
-  `context_summary` text CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
+  `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `model_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provider` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` enum('open','archived','closed') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',
+  `meta` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `context_summary` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `context_embedding` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci,
+  `context_embedding` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `context_level` tinyint UNSIGNED NOT NULL DEFAULT '0' COMMENT '0: crudo, 1: resumen x5, 2: macro x20, 3: épico x80',
   `last_compressed_at` timestamp NULL DEFAULT NULL COMMENT 'Última vez que se ejecutó la compresión de contexto',
   `pending_summary` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'Bandera anti-ciclo: 1 = hay bloques level_0 nuevos (> RECENT_WINDOW) esperando el resumen del cron; el cron la vuelve a 0 tras procesar'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `ChunkEmbeddings`
---
 
 CREATE TABLE `ChunkEmbeddings` (
   `id_` bigint UNSIGNED NOT NULL,
@@ -123,13 +86,9 @@ CREATE TABLE `ChunkEmbeddings` (
   `embedding` blob NOT NULL COMMENT 'vector binario (float32 little-endian)',
   `embedding_json` json DEFAULT NULL COMMENT 'fallback legible: [0.012, -0.034, ...]',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `EmbeddingJobs`
---
 
 CREATE TABLE `EmbeddingJobs` (
   `id_` bigint UNSIGNED NOT NULL,
@@ -141,13 +100,9 @@ CREATE TABLE `EmbeddingJobs` (
   `attempts` tinyint UNSIGNED NOT NULL DEFAULT '0',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `FileS3`
---
 
 CREATE TABLE `FileS3` (
   `id_` int NOT NULL,
@@ -163,13 +118,9 @@ CREATE TABLE `FileS3` (
   `SecureUpdatedAt` timestamp NULL DEFAULT NULL,
   `Fecha` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `user_id_` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `FileS3_RepairControl`
---
 
 CREATE TABLE `FileS3_RepairControl` (
   `id_` int NOT NULL,
@@ -182,13 +133,9 @@ CREATE TABLE `FileS3_RepairControl` (
   `LastProcessedAt` timestamp NULL DEFAULT NULL,
   `CreatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `UpdatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `FileS3_RepairLog`
---
 
 CREATE TABLE `FileS3_RepairLog` (
   `id_` bigint NOT NULL,
@@ -201,13 +148,9 @@ CREATE TABLE `FileS3_RepairLog` (
   `S3Key` varchar(1024) DEFAULT NULL,
   `Detalle` text,
   `CreatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `FileVersions`
---
 
 CREATE TABLE `FileVersions` (
   `id_` bigint UNSIGNED NOT NULL,
@@ -220,13 +163,9 @@ CREATE TABLE `FileVersions` (
   `diff_summary` text COMMENT 'Resumen de cambios (ej. "Se agregó validación de token")',
   `is_stable` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 = El usuario la marcó como versión estable/consolidada',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `LintAttempts`
---
 
 CREATE TABLE `LintAttempts` (
   `id_` bigint UNSIGNED NOT NULL,
@@ -237,13 +176,9 @@ CREATE TABLE `LintAttempts` (
   `is_success` tinyint(1) NOT NULL DEFAULT '0',
   `duration_ms` int DEFAULT '0',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `ProjectContext`
---
 
 CREATE TABLE `ProjectContext` (
   `id_` int NOT NULL,
@@ -255,13 +190,9 @@ CREATE TABLE `ProjectContext` (
   `embedding` longtext,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `Projects`
---
 
 CREATE TABLE `Projects` (
   `id_` int NOT NULL,
@@ -276,13 +207,9 @@ CREATE TABLE `Projects` (
   `meta` json DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `ProjectSources`
---
 
 CREATE TABLE `ProjectSources` (
   `id_` bigint UNSIGNED NOT NULL,
@@ -298,13 +225,9 @@ CREATE TABLE `ProjectSources` (
   `status` enum('pending','indexed','stale','error') NOT NULL DEFAULT 'pending',
   `indexed_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `PromptCompilations`
---
 
 CREATE TABLE `PromptCompilations` (
   `id_` bigint UNSIGNED NOT NULL,
@@ -318,13 +241,9 @@ CREATE TABLE `PromptCompilations` (
   `edited_diff` text COMMENT 'Diferencia entre el prompt compilado y lo que el usuario aprobó',
   `status` enum('pending','approved','rejected') NOT NULL DEFAULT 'pending',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `S3Folders`
---
 
 CREATE TABLE `S3Folders` (
   `id_` bigint UNSIGNED NOT NULL,
@@ -340,13 +259,9 @@ CREATE TABLE `S3Folders` (
   `CreatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `UpdatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `PrefixHash` binary(32) GENERATED ALWAYS AS (unhex(sha2(`Prefix`,256))) STORED
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `SessionContextBlocks`
---
 
 CREATE TABLE `SessionContextBlocks` (
   `id_` bigint UNSIGNED NOT NULL,
@@ -363,13 +278,9 @@ CREATE TABLE `SessionContextBlocks` (
   `embedding_json` json DEFAULT NULL COMMENT 'Fallback legible: [0.012, -0.034, ...]',
   `embedding_model` varchar(120) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `SourceChunks`
---
 
 CREATE TABLE `SourceChunks` (
   `id_` bigint UNSIGNED NOT NULL,
@@ -387,13 +298,9 @@ CREATE TABLE `SourceChunks` (
   `meta` json DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `TokenUsage`
---
 
 CREATE TABLE `TokenUsage` (
   `id_` bigint UNSIGNED NOT NULL,
@@ -406,13 +313,9 @@ CREATE TABLE `TokenUsage` (
   `estimated_cost_usd` decimal(10,6) NOT NULL DEFAULT '0.000000',
   `duration_ms` int NOT NULL DEFAULT '0',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `ToolCalls`
---
 
 CREATE TABLE `ToolCalls` (
   `id_` bigint UNSIGNED NOT NULL,
@@ -424,126 +327,157 @@ CREATE TABLE `ToolCalls` (
   `status` enum('ok','error','timeout') NOT NULL DEFAULT 'ok',
   `duration_ms` int DEFAULT '0',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `Users`
---
 
 CREATE TABLE `Users` (
   `id` int NOT NULL,
-  `firstname` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `lastname` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `curp` varchar(18) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `gender` enum('Masculino','Femenino','Otro') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
+  `firstname` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `lastname` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `curp` varchar(18) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `gender` enum('Masculino','Femenino','Otro') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `birthdate` date DEFAULT NULL,
-  `email` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `password` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
-  `address` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
-  `neighborhood` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
-  `postalcode` varchar(10) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
-  `state` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
-  `country` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
-  `homephone` varchar(15) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
-  `mobilephone` varchar(15) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
-  `role` enum('Alumno','Docente','Administración','Finanzas','Recursos Humanos','Ventas','Marketing','Soporte','Servicio Social','Otros') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
+  `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `neighborhood` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `postalcode` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `state` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `country` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `homephone` varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `mobilephone` varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `role` enum('Alumno','Docente','Administración','Finanzas','Recursos Humanos','Ventas','Marketing','Soporte','Servicio Social','Otros') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `registrationdate` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `profilepicture` varchar(255) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
+  `profilepicture` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `chat` tinyint NOT NULL,
-  `userstatus` enum('Activo','Inactivo') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+  `userstatus` enum('Activo','Inactivo') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `chat_preferences` json DEFAULT NULL COMMENT 'Preferencias de chat del usuario'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Índices para tablas volcadas
---
 
---
--- Indices de la tabla `AccessControl`
---
+
+CREATE TABLE `ModelConfigs` (
+  `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `model_id` varchar(120) NOT NULL COMMENT 'ID único del modelo',
+  `provider` enum('bedrock','openai','codex','qwen','gemini','mistral','groq','ollama') NOT NULL COMMENT 'Proveedor del modelo',
+  `display_name` varchar(255) DEFAULT NULL COMMENT 'Nombre amigable para UI',
+  `max_input_tokens` int UNSIGNED DEFAULT NULL,
+  `max_output_tokens` int UNSIGNED DEFAULT NULL,
+  `input_cost_per_1k` decimal(10,6) DEFAULT '0.000000',
+  `output_cost_per_1k` decimal(10,6) DEFAULT '0.000000',
+  `supports_streaming` tinyint(1) NOT NULL DEFAULT '1',
+  `supports_vision` tinyint(1) NOT NULL DEFAULT '0',
+  `supports_tools` tinyint(1) NOT NULL DEFAULT '0',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `config_json` json DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_`),
+  UNIQUE KEY `uq_model_provider` (`model_id`,`provider`),
+  KEY `idx_model_configs_provider` (`provider`),
+  KEY `idx_model_configs_active` (`is_active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Catálogo de modelos disponibles por proveedor';
+
+CREATE TABLE `GithubConnections` (
+  `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id_` int NOT NULL,
+  `github_username` varchar(255) NOT NULL,
+  `github_user_id` varchar(50) DEFAULT NULL,
+  `encrypted_token` varbinary(1024) NOT NULL COMMENT 'Token cifrado por la aplicación',
+  `encryption_iv` varbinary(16) NOT NULL,
+  `encryption_tag` varbinary(16) DEFAULT NULL,
+  `key_version` varchar(32) DEFAULT NULL COMMENT 'Versión de la llave de cifrado',
+  `token_fingerprint` char(64) DEFAULT NULL COMMENT 'Hash no reversible para auditoría',
+  `scopes` json DEFAULT NULL,
+  `token_expires_at` timestamp NULL DEFAULT NULL,
+  `last_synced_at` timestamp NULL DEFAULT NULL,
+  `revoked_at` timestamp NULL DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_`),
+  UNIQUE KEY `uq_github_user` (`user_id_`,`github_username`),
+  KEY `idx_github_connections_active` (`is_active`),
+  KEY `idx_github_connections_user_active` (`user_id_`,`is_active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Conexiones a GitHub con tokens cifrados';
+
+CREATE TABLE `MessageAttachments` (
+  `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `message_id_` int NOT NULL COMMENT 'FK a ChatMessages.id_',
+  `s3_key` varchar(1024) NOT NULL,
+  `original_filename` varchar(255) NOT NULL,
+  `mime_type` varchar(128) NOT NULL,
+  `size_bytes` bigint UNSIGNED NOT NULL DEFAULT '0',
+  `attachment_type` enum('image','video','audio','document','code','archive') NOT NULL DEFAULT 'document',
+  `width` int UNSIGNED DEFAULT NULL,
+  `height` int UNSIGNED DEFAULT NULL,
+  `duration_ms` int UNSIGNED DEFAULT NULL,
+  `thumb_s3_key` varchar(1024) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_`),
+  KEY `idx_message_attachments_message` (`message_id_`),
+  KEY `idx_message_attachments_type` (`attachment_type`),
+  KEY `idx_message_attachments_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Adjuntos múltiples por mensaje';
+
 ALTER TABLE `AccessControl`
   ADD PRIMARY KEY (`id`),
   ADD KEY `user_id` (`user_id`);
 
---
--- Indices de la tabla `calls`
---
 ALTER TABLE `calls`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_user_status_created` (`user_id_`,`status`,`created_at`),
   ADD KEY `idx_status_created` (`status`,`created_at`),
   ADD KEY `fk_calls_user_caller` (`from_user_id`);
 
---
--- Indices de la tabla `ChatMessages`
---
 ALTER TABLE `ChatMessages`
   ADD PRIMARY KEY (`id_`),
   ADD KEY `idx_msgs_session` (`session_id_`),
-  ADD KEY `idx_msgs_user` (`user_id_`);
+  ADD KEY `idx_msgs_user` (`user_id_`),
+  ADD KEY `idx_messages_session_created` (`session_id_`,`created_at`,`id_`),
+  ADD KEY `idx_messages_user_created` (`user_id_`,`created_at`),
+  ADD KEY `idx_messages_parent` (`parent_msg_id`),
+  ADD FULLTEXT KEY `ft_chat_messages_content` (`content`);
 
---
--- Indices de la tabla `ChatSessions`
---
 ALTER TABLE `ChatSessions`
   ADD PRIMARY KEY (`id_`),
   ADD KEY `idx_chats_user` (`user_id_`),
   ADD KEY `idx_chats_updated` (`updated_at`),
   ADD KEY `idx_sessions_project` (`project_id_`),
-  ADD KEY `idx_pending_summary` (`pending_summary`,`last_compressed_at`);
+  ADD KEY `idx_pending_summary` (`pending_summary`,`last_compressed_at`),
+  ADD KEY `idx_sessions_user_status_updated` (`user_id_`,`status`,`updated_at`),
+  ADD KEY `idx_sessions_project_updated` (`project_id_`,`updated_at`),
+  ADD FULLTEXT KEY `ft_chat_sessions_title` (`title`);
 
---
--- Indices de la tabla `ChunkEmbeddings`
---
 ALTER TABLE `ChunkEmbeddings`
   ADD PRIMARY KEY (`id_`),
   ADD KEY `idx_ce_chunk` (`chunk_id_`),
   ADD KEY `idx_ce_model` (`model_id`);
 
---
--- Indices de la tabla `EmbeddingJobs`
---
 ALTER TABLE `EmbeddingJobs`
   ADD PRIMARY KEY (`id_`),
   ADD UNIQUE KEY `uq_embedding_target` (`target_type`,`target_id`,`model_id`),
-  ADD KEY `idx_ej_status` (`status`);
+  ADD KEY `idx_ej_status` (`status`),
+  ADD KEY `idx_embedding_jobs_status_created` (`status`,`created_at`);
 
---
--- Indices de la tabla `FileS3`
---
 ALTER TABLE `FileS3`
   ADD PRIMARY KEY (`id_`),
-  ADD UNIQUE KEY `Encriptado` (`Encriptado`),
   ADD UNIQUE KEY `uq_files3_user_key` (`user_id_`,`Encriptado`),
-  ADD KEY `user_id_` (`user_id_`),
-  ADD KEY `idx_FileS3_Ruta` (`Ruta`(191)),
-  ADD KEY `idx_FileS3_Found` (`Found`),
-  ADD KEY `idx_FileS3_Access` (`AccessType`),
-  ADD KEY `idx_FileS3_RutaFoundAccess` (`Ruta`(191),`Found`,`AccessType`),
-  ADD KEY `idx_FileS3_UserRuta` (`user_id_`,`Ruta`(191),`Found`),
+  ADD KEY `idx_files_route` (`Ruta`(191)),
   ADD KEY `idx_files_user_found` (`user_id_`,`Found`),
-  ADD KEY `idx_files_user_ruta` (`user_id_`,`Ruta`(191)),
+  ADD KEY `idx_files_user_route_found_access` (`user_id_`,`Ruta`(191),`Found`,`AccessType`),
   ADD KEY `idx_files_user_access_found` (`user_id_`,`AccessType`,`Found`);
 
---
--- Indices de la tabla `FileS3_RepairControl`
---
 ALTER TABLE `FileS3_RepairControl`
   ADD PRIMARY KEY (`id_`),
   ADD UNIQUE KEY `uq_prefix` (`Prefix`);
 
---
--- Indices de la tabla `FileS3_RepairLog`
---
 ALTER TABLE `FileS3_RepairLog`
   ADD PRIMARY KEY (`id_`),
   ADD KEY `idx_prefix` (`Prefix`(191)),
   ADD KEY `idx_file` (`FileS3_id`);
 
---
--- Indices de la tabla `FileVersions`
---
 ALTER TABLE `FileVersions`
   ADD PRIMARY KEY (`id_`),
   ADD UNIQUE KEY `uq_file_version` (`project_id_`,`original_filename`,`version`),
@@ -551,32 +485,22 @@ ALTER TABLE `FileVersions`
   ADD KEY `idx_fv_session` (`session_id_`),
   ADD KEY `fk_fv_message` (`message_id_`);
 
---
--- Indices de la tabla `LintAttempts`
---
 ALTER TABLE `LintAttempts`
   ADD PRIMARY KEY (`id_`),
   ADD KEY `idx_la_file` (`file_version_id_`),
   ADD KEY `idx_la_success` (`is_success`);
 
---
--- Indices de la tabla `ProjectContext`
---
 ALTER TABLE `ProjectContext`
   ADD PRIMARY KEY (`id_`),
-  ADD KEY `idx_pc_project` (`project_id_`);
+  ADD KEY `idx_pc_project` (`project_id_`),
+  ADD KEY `idx_project_context_source_chunk` (`source_chunk_id`),
+  ADD KEY `idx_project_context_type_updated` (`project_id_`,`type`,`updated_at`);
 
---
--- Indices de la tabla `Projects`
---
 ALTER TABLE `Projects`
   ADD PRIMARY KEY (`id_`),
   ADD UNIQUE KEY `uq_projects_user_slug` (`user_id_`,`slug`),
   ADD KEY `idx_projects_user` (`user_id_`);
 
---
--- Indices de la tabla `ProjectSources`
---
 ALTER TABLE `ProjectSources`
   ADD PRIMARY KEY (`id_`),
   ADD UNIQUE KEY `uq_source_project_key` (`project_id_`,`s3_key_hash`),
@@ -585,18 +509,12 @@ ALTER TABLE `ProjectSources`
   ADD KEY `idx_ps_status` (`status`),
   ADD KEY `fk_ps_files3` (`files3_id_`);
 
---
--- Indices de la tabla `PromptCompilations`
---
 ALTER TABLE `PromptCompilations`
   ADD PRIMARY KEY (`id_`),
   ADD KEY `idx_pc_session` (`session_id_`),
   ADD KEY `idx_pc_status` (`status`),
   ADD KEY `fk_pc_user_msg` (`user_msg_id`);
 
---
--- Indices de la tabla `S3Folders`
---
 ALTER TABLE `S3Folders`
   ADD PRIMARY KEY (`id_`),
   ADD UNIQUE KEY `uniq_user_prefix` (`user_id_`,`Prefix`(191)),
@@ -607,9 +525,6 @@ ALTER TABLE `S3Folders`
   ADD KEY `idx_user_parent_found_access` (`user_id_`,`ParentPrefix`(191),`Found`,`AccessType`),
   ADD KEY `idx_folders_user_found` (`user_id_`,`Found`);
 
---
--- Indices de la tabla `SessionContextBlocks`
---
 ALTER TABLE `SessionContextBlocks`
   ADD PRIMARY KEY (`id_`),
   ADD KEY `idx_scb_session` (`session_id_`),
@@ -618,274 +533,174 @@ ALTER TABLE `SessionContextBlocks`
   ADD KEY `fk_scb_a_msg` (`answer_msg_id`),
   ADD KEY `idx_scb_has_embedding` (`embedding_model`);
 
---
--- Indices de la tabla `SourceChunks`
---
 ALTER TABLE `SourceChunks`
   ADD PRIMARY KEY (`id_`),
   ADD KEY `idx_chunks_source` (`source_id_`),
   ADD KEY `idx_chunks_project_type` (`project_id_`,`chunk_type`),
   ADD KEY `idx_chunks_name` (`name`(191));
 
---
--- Indices de la tabla `TokenUsage`
---
 ALTER TABLE `TokenUsage`
   ADD PRIMARY KEY (`id_`),
   ADD KEY `idx_tu_session` (`session_id_`),
   ADD KEY `idx_tu_phase` (`phase`),
-  ADD KEY `fk_tu_message` (`message_id_`);
+  ADD KEY `fk_tu_message` (`message_id_`),
+  ADD KEY `idx_token_usage_session_created` (`session_id_`,`created_at`),
+  ADD KEY `idx_token_usage_model_created` (`model_id`,`created_at`),
+  ADD KEY `idx_token_usage_phase_created` (`phase`,`created_at`);
 
---
--- Indices de la tabla `ToolCalls`
---
 ALTER TABLE `ToolCalls`
   ADD PRIMARY KEY (`id_`),
   ADD KEY `idx_tc_session` (`session_id_`),
-  ADD KEY `idx_tc_tool` (`tool`);
+  ADD KEY `idx_tc_tool` (`tool`),
+  ADD KEY `idx_tool_calls_message` (`message_id_`),
+  ADD KEY `idx_tool_calls_session_created` (`session_id_`,`created_at`);
 
---
--- Indices de la tabla `Users`
---
 ALTER TABLE `Users`
   ADD PRIMARY KEY (`id`);
 
---
--- AUTO_INCREMENT de las tablas volcadas
---
 
---
--- AUTO_INCREMENT de la tabla `AccessControl`
---
 ALTER TABLE `AccessControl`
   MODIFY `id` int NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `calls`
---
 ALTER TABLE `calls`
   MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `ChatMessages`
---
 ALTER TABLE `ChatMessages`
   MODIFY `id_` int NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `ChatSessions`
---
 ALTER TABLE `ChatSessions`
   MODIFY `id_` int NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `ChunkEmbeddings`
---
 ALTER TABLE `ChunkEmbeddings`
   MODIFY `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `EmbeddingJobs`
---
 ALTER TABLE `EmbeddingJobs`
   MODIFY `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `FileS3`
---
 ALTER TABLE `FileS3`
   MODIFY `id_` int NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `FileS3_RepairControl`
---
 ALTER TABLE `FileS3_RepairControl`
   MODIFY `id_` int NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `FileS3_RepairLog`
---
 ALTER TABLE `FileS3_RepairLog`
   MODIFY `id_` bigint NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `FileVersions`
---
 ALTER TABLE `FileVersions`
   MODIFY `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `LintAttempts`
---
 ALTER TABLE `LintAttempts`
   MODIFY `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `ProjectContext`
---
 ALTER TABLE `ProjectContext`
   MODIFY `id_` int NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `Projects`
---
 ALTER TABLE `Projects`
   MODIFY `id_` int NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `ProjectSources`
---
 ALTER TABLE `ProjectSources`
   MODIFY `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `PromptCompilations`
---
 ALTER TABLE `PromptCompilations`
   MODIFY `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `S3Folders`
---
 ALTER TABLE `S3Folders`
   MODIFY `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `SessionContextBlocks`
---
 ALTER TABLE `SessionContextBlocks`
   MODIFY `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `SourceChunks`
---
 ALTER TABLE `SourceChunks`
   MODIFY `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `TokenUsage`
---
 ALTER TABLE `TokenUsage`
   MODIFY `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `ToolCalls`
---
 ALTER TABLE `ToolCalls`
   MODIFY `id_` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
---
--- AUTO_INCREMENT de la tabla `Users`
---
 ALTER TABLE `Users`
   MODIFY `id` int NOT NULL AUTO_INCREMENT;
 
---
--- Restricciones para tablas volcadas
---
 
---
--- Filtros para la tabla `AccessControl`
---
 ALTER TABLE `AccessControl`
   ADD CONSTRAINT `AccessControl_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `Users` (`id`);
 
---
--- Filtros para la tabla `calls`
---
 ALTER TABLE `calls`
   ADD CONSTRAINT `fk_calls_user_caller` FOREIGN KEY (`from_user_id`) REFERENCES `Users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_calls_user_receiver` FOREIGN KEY (`user_id_`) REFERENCES `Users` (`id`) ON UPDATE CASCADE;
 
---
--- Filtros para la tabla `ChatMessages`
---
 ALTER TABLE `ChatMessages`
   ADD CONSTRAINT `fk_msgs_session` FOREIGN KEY (`session_id_`) REFERENCES `ChatSessions` (`id_`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_msgs_user` FOREIGN KEY (`user_id_`) REFERENCES `Users` (`id`) ON DELETE CASCADE;
+  ADD CONSTRAINT `fk_msgs_user` FOREIGN KEY (`user_id_`) REFERENCES `Users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_messages_parent` FOREIGN KEY (`parent_msg_id`) REFERENCES `ChatMessages` (`id_`) ON DELETE SET NULL;
 
---
--- Filtros para la tabla `ChatSessions`
---
 ALTER TABLE `ChatSessions`
   ADD CONSTRAINT `fk_chats_user` FOREIGN KEY (`user_id_`) REFERENCES `Users` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_sessions_project` FOREIGN KEY (`project_id_`) REFERENCES `Projects` (`id_`) ON DELETE SET NULL;
 
---
--- Filtros para la tabla `ChunkEmbeddings`
---
 ALTER TABLE `ChunkEmbeddings`
   ADD CONSTRAINT `fk_ce_chunk` FOREIGN KEY (`chunk_id_`) REFERENCES `SourceChunks` (`id_`) ON DELETE CASCADE;
 
---
--- Filtros para la tabla `FileVersions`
---
 ALTER TABLE `FileVersions`
   ADD CONSTRAINT `fk_fv_message` FOREIGN KEY (`message_id_`) REFERENCES `ChatMessages` (`id_`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_fv_project` FOREIGN KEY (`project_id_`) REFERENCES `Projects` (`id_`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_fv_session` FOREIGN KEY (`session_id_`) REFERENCES `ChatSessions` (`id_`) ON DELETE SET NULL;
 
---
--- Filtros para la tabla `LintAttempts`
---
 ALTER TABLE `LintAttempts`
   ADD CONSTRAINT `fk_la_file_version` FOREIGN KEY (`file_version_id_`) REFERENCES `FileVersions` (`id_`) ON DELETE CASCADE;
 
---
--- Filtros para la tabla `ProjectContext`
---
 ALTER TABLE `ProjectContext`
-  ADD CONSTRAINT `fk_pc_project` FOREIGN KEY (`project_id_`) REFERENCES `Projects` (`id_`) ON DELETE CASCADE;
+  ADD CONSTRAINT `fk_pc_project` FOREIGN KEY (`project_id_`) REFERENCES `Projects` (`id_`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_project_context_source_chunk` FOREIGN KEY (`source_chunk_id`) REFERENCES `SourceChunks` (`id_`) ON DELETE SET NULL;
 
---
--- Filtros para la tabla `Projects`
---
 ALTER TABLE `Projects`
   ADD CONSTRAINT `fk_projects_user` FOREIGN KEY (`user_id_`) REFERENCES `Users` (`id`) ON DELETE CASCADE;
 
---
--- Filtros para la tabla `ProjectSources`
---
+ALTER TABLE `FileS3`
+  ADD CONSTRAINT `fk_files3_user` FOREIGN KEY (`user_id_`) REFERENCES `Users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE `GithubConnections`
+  ADD CONSTRAINT `fk_github_connections_user` FOREIGN KEY (`user_id_`) REFERENCES `Users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE `MessageAttachments`
+  ADD CONSTRAINT `fk_message_attachments_message` FOREIGN KEY (`message_id_`) REFERENCES `ChatMessages` (`id_`) ON DELETE CASCADE;
+
 ALTER TABLE `ProjectSources`
   ADD CONSTRAINT `fk_ps_files3` FOREIGN KEY (`files3_id_`) REFERENCES `FileS3` (`id_`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_ps_project` FOREIGN KEY (`project_id_`) REFERENCES `Projects` (`id_`) ON DELETE CASCADE;
 
---
--- Filtros para la tabla `PromptCompilations`
---
 ALTER TABLE `PromptCompilations`
   ADD CONSTRAINT `fk_pc_session` FOREIGN KEY (`session_id_`) REFERENCES `ChatSessions` (`id_`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_pc_user_msg` FOREIGN KEY (`user_msg_id`) REFERENCES `ChatMessages` (`id_`) ON DELETE CASCADE;
 
---
--- Filtros para la tabla `SessionContextBlocks`
---
 ALTER TABLE `SessionContextBlocks`
   ADD CONSTRAINT `fk_scb_a_msg` FOREIGN KEY (`answer_msg_id`) REFERENCES `ChatMessages` (`id_`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_scb_q_msg` FOREIGN KEY (`question_msg_id`) REFERENCES `ChatMessages` (`id_`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_scb_session` FOREIGN KEY (`session_id_`) REFERENCES `ChatSessions` (`id_`) ON DELETE CASCADE;
 
---
--- Filtros para la tabla `SourceChunks`
---
 ALTER TABLE `SourceChunks`
   ADD CONSTRAINT `fk_chunks_project` FOREIGN KEY (`project_id_`) REFERENCES `Projects` (`id_`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_chunks_source` FOREIGN KEY (`source_id_`) REFERENCES `ProjectSources` (`id_`) ON DELETE CASCADE;
 
---
--- Filtros para la tabla `TokenUsage`
---
 ALTER TABLE `TokenUsage`
   ADD CONSTRAINT `fk_tu_message` FOREIGN KEY (`message_id_`) REFERENCES `ChatMessages` (`id_`) ON DELETE SET NULL,
   ADD CONSTRAINT `fk_tu_session` FOREIGN KEY (`session_id_`) REFERENCES `ChatSessions` (`id_`) ON DELETE CASCADE;
 
---
--- Filtros para la tabla `ToolCalls`
---
 ALTER TABLE `ToolCalls`
-  ADD CONSTRAINT `fk_tc_session` FOREIGN KEY (`session_id_`) REFERENCES `ChatSessions` (`id_`) ON DELETE CASCADE;
-COMMIT;
+  ADD CONSTRAINT `fk_tc_session` FOREIGN KEY (`session_id_`) REFERENCES `ChatSessions` (`id_`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_tool_calls_message` FOREIGN KEY (`message_id_`) REFERENCES `ChatMessages` (`id_`) ON DELETE SET NULL;
 
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+INSERT INTO `ModelConfigs` (`model_id`, `provider`, `display_name`, `max_input_tokens`, `max_output_tokens`, `input_cost_per_1k`, `output_cost_per_1k`, `supports_streaming`, `supports_vision`, `supports_tools`, `is_active`) VALUES
+('anthropic.claude-3-5-sonnet-20241022-v2:0', 'bedrock', 'Claude 3.5 Sonnet v2', 200000, 8192, 0.003000, 0.015000, 1, 1, 1, 1),
+('anthropic.claude-3-opus-20240229-v1:0', 'bedrock', 'Claude 3 Opus', 200000, 4096, 0.015000, 0.075000, 1, 1, 1, 1),
+('anthropic.claude-3-sonnet-20240229-v1:0', 'bedrock', 'Claude 3 Sonnet', 200000, 4096, 0.003000, 0.015000, 1, 1, 1, 1),
+('anthropic.claude-3-haiku-20240307-v1:0', 'bedrock', 'Claude 3 Haiku', 200000, 4096, 0.000250, 0.001250, 1, 1, 1, 1),
+('amazon.titan-text-premier-v1:0', 'bedrock', 'Titan Text Premier', 32000, 8192, 0.000500, 0.001500, 1, 0, 0, 1),
+('amazon.titan-embed-text-v2:0', 'bedrock', 'Titan Embed Text v2', 8192, NULL, 0.000020, 0.000000, 0, 0, 0, 1),
+('gpt-4o', 'openai', 'GPT-4o', 128000, 16384, 0.005000, 0.015000, 1, 1, 1, 0),
+('gpt-4o-mini', 'openai', 'GPT-4o Mini', 128000, 16384, 0.000150, 0.000600, 1, 1, 1, 0),
+('qwen2.5-coder:32b', 'ollama', 'Qwen2.5 Coder 32B', 32000, 8192, 0.000000, 0.000000, 1, 0, 1, 0),
+('qwen2.5:72b', 'ollama', 'Qwen2.5 72B', 32000, 8192, 0.000000, 0.000000, 1, 0, 0, 0);
+
+COMMIT;
