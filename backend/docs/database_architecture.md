@@ -129,24 +129,25 @@ Esta arquitectura ha sido completamente rediseñada siguiendo principios de **Do
 
 | Tabla | Responsabilidad |
 |-------|----------------|
-| `workspaces` | Espacios de trabajo dentro de organizaciones |
-| `workspace_members` | Miembros de workspaces |
-| `projects` | Proyectos de código |
+| `projects` | Proyectos de código como contenedores principales |
 | `project_members` | Permisos granulares por proyecto |
-| `project_tags` | Tags para organización |
+| `project_settings` | Configuraciones específicas del proyecto |
+| `project_tags` | Tags para organización y filtrado |
+| `project_tasks` | Tareas y seguimiento de trabajo |
+| `project_notes` | Notas y documentación del proyecto |
+| `project_history` | Historial de eventos y cambios |
 | `project_files` | Archivos indexados del proyecto |
-| `project_settings` | Configuraciones específicas |
-| `project_tasks` | Tareas y seguimiento |
-| `project_notes` | Notas y documentación |
-| `project_history` | Historial de eventos |
 
 **Jerarquía**:
 ```
-Organization (1) → (N) Workspace (1) → (N) Project
-                              ↓
-                        (N) Project Files
-                        (N) Project Members
+Organization (1) → (N) Project
+                        ↓
+                  (N) Project Files
+                  (N) Project Members
+                  (N) Project Tasks
 ```
+
+**Nota Arquitectónica**: Se eliminó el concepto de `workspaces` intermedios para simplificar la arquitectura. Los proyectos pertenecen directamente a organizaciones, reduciendo complejidad innecesaria y mejorando el rendimiento de consultas.
 
 ---
 
@@ -298,19 +299,6 @@ Todas las tablas de negocio incluyen:
 - `created_by_user_id INT NOT NULL` → Autoría
 - `updated_by_user_id INT` → Última modificación
 - `deleted_by_user_id INT` → Soft delete
-
-### Workspaces (Sub-tenancy)
-
-Opcionalmente, las organizaciones pueden crear workspaces para aislar equipos/proyectos:
-
-```
-Organization
-    ├── Workspace: Engineering
-    │   ├── Project: Backend API
-    │   └── Project: Frontend App
-    └── Workspace: Marketing
-        └── Project: Campaign Analytics
-```
 
 ---
 
