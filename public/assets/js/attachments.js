@@ -28,7 +28,7 @@ export class AttachmentsManager {
     cacheElements() {
         this.previewContainer = document.getElementById('attachments-preview');
         this.input = document.getElementById('message-input');
-        this.attachBtn = document.getElementById('attach-btn');
+        this.attachBtn = document.getElementById('attach-button');
         this.fileInput = document.getElementById('file-input');
         this.inputCard = this.input?.closest('.input-card');
         this.dragOverlay = this.inputCard?.querySelector('.drag-overlay');
@@ -155,18 +155,16 @@ export class AttachmentsManager {
     
     handleImageFile(file) {
         const id = 'img_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-        const reader = new FileReader();
+        // Usar URL.createObjectURL para miniaturas rápidas (sin FileReader)
+        const objectUrl = URL.createObjectURL(file);
         
-        reader.onload = (e) => {
-            this.attachments.set(id, {
-                type: 'image',
-                name: file.name,
-                size: file.size,
-                dataUrl: e.target.result
-            });
-        };
-        
-        reader.readAsDataURL(file);
+        this.attachments.set(id, {
+            type: 'image',
+            name: file.name,
+            size: file.size,
+            dataUrl: objectUrl,
+            objectUrl: objectUrl
+        });
     }
     
     handleOtherFile(file) {
