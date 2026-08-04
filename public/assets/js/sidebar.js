@@ -1,115 +1,224 @@
 /**
- * Módulo del sidebar
- * Maneja navegación, sesiones y proyectos
+ * Módulo del Sidebar
+ * Maneja proyectos, sesiones y navegación
  */
 
 export class SidebarManager {
     constructor(config = {}) {
         this.config = {
-            endpoint: config.endpoint || 'backend/api/sessions.php',
-            projectsEndpoint: config.projectsEndpoint || 'backend/api/projects.php',
+            endpoint: 'backend/api/sessions.php',
+            projectsEndpoint: 'backend/api/projects.php',
             ...config
-        };
-        
-        this.CURRENT_USER = {
-            name: 'Jimmy Backend',
-            role: 'Administración'
         };
         
         this.projects = [];
         this.sessions = [];
+        this.collapsed = localStorage.getItem('sidebar-collapsed') === 'true';
+        this.currentUser = { name: 'Jimmy Backend', role: 'Administración' };
         
         this.init();
     }
     
     init() {
-        this.setupEventListeners();
-        this.loadSidebarState();
+        this.cacheElements();
         this.loadProjects();
         this.loadSessions();
+        this.setupListeners();
+        this.applyCollapsedState();
     }
     
-    setupEventListeners() {
-        // Botón nueva sesión
-        const newSessionBtn = document.getElementById('new-session-btn');
-        newSessionBtn?.addEventListener('click', () => this.createNewSession());
-        
-        // Botón crear proyecto
-        const createProjectBtn = document.getElementById('create-project-btn');
-        createProjectBtn?.addEventListener('click', () => this.showCreateProjectForm());
+    cacheElements() {
+        this.sidebar = document.getElementById('chat-sidebar');
+        this.newSessionBtn = document.getElementById('new-session-btn');
+        this.sessionSearch = document.getElementById('session-search');
+        this.sessionsList = document.getElementById('sessions-list');
+        this.projectsList = document.getElementById('projects-list');
+        this.createProjectBtn = document.getElementById('create-project-btn');
+        this.sidebarToggle = document.getElementById('sidebar-toggle');
+        this.sidebarToggleMobile = document.getElementById('sidebar-toggle-mobile');
+        this.sidebarBackdrop = document.getElementById('sidebar-backdrop');
+        this.userSettingsBtn = document.getElementById('user-settings-btn');
+    }
+    
+    setupListeners() {
+        // Nueva sesión
+        this.newSessionBtn?.addEventListener('click', () => this.createNewSession());
         
         // Búsqueda de sesiones
-        const searchInput = document.getElementById('session-search');
-        searchInput?.addEventListener('input', (e) => this.filterSessions(e.target.value));
+        this.sessionSearch?.addEventListener('input', (e) => {
+            this.filterSessions(e.target.value);
+        });
+        
+        // Crear proyecto
+        this.createProjectBtn?.addEventListener('click', () => this.showCreateProjectForm());
+        
+        // Toggle sidebar desktop
+        this.sidebarToggle?.addEventListener('click', () => this.toggleSidebar());
+        
+        // Toggle sidebar móvil
+        this.sidebarToggleMobile?.addEventListener('click', () => this.openSidebarMobile());
+        
+        // Cerrar sidebar móvil al hacer click en backdrop
+        this.sidebarBackdrop?.addEventListener('click', () => this.closeSidebarMobile());
+        
+        // Abrir modal de settings
+        this.userSettingsBtn?.addEventListener('click', () => {
+            const modal = document.getElementById('settings-modal');
+            if (modal) modal.classList.add('visible');
+        });
     }
     
-    loadSidebarState() {
-        const sidebar = document.getElementById('chat-sidebar');
-        const isCollapsed = localStorage.getItem('sidebar-collapsed') === 'true';
-        
-        if (isCollapsed && window.innerWidth > 768) {
-            sidebar?.classList.add('collapsed');
+    toggleSidebar() {
+        this.collapsed = !this.collapsed;
+        localStorage.setItem('sidebar-collapsed', this.collapsed);
+        this.applyCollapsedState();
+    }
+    
+    applyCollapsedState() {
+        if (this.collapsed) {
+            this.sidebar?.classList.add('collapsed');
+        } else {
+            this.sidebar?.classList.remove('collapsed');
         }
     }
     
-    /**
-     * Carga las sesiones desde el backend
-     */
+    openSidebarMobile() {
+        this.sidebar?.classList.add('open');
+        this.sidebarBackdrop?.classList.add('visible');
+    }
+    
+    closeSidebarMobile() {
+        this.sidebar?.classList.remove('open');
+        this.sidebarBackdrop?.classList.remove('visible');
+    }
+    
+    async loadProjects() {
+        // Intentar cargar desde backend, fallback a localStorage
+        try {
+            const response = await fetch(this.config.projectsEndpoint);
+            const data = await response.json();
+            
+            if (data.success && data.projects) {
+                this.projects = data.projects;
+            } else {
+                throw new Error('No projects data');
+            }
+        } catch (error) {
+            // Fallback a localStorage
+            const stored = localStorage.getItem('local_projects');
+            this.projects = stored ? JSON.parse(stored) : [];
+        }
+        
+        this.renderProjects();
+    }
+    
+    renderProjects() {
+        if (!this.projectsList) return;
+        
+        if (this.projects.length === 0) {
+            this.projectsList.innerHTML = `
+                <div class="empty-state-sidebar">
+                    No hay proyectos aún. Crea uno nuevo.
+                </div>
+            `;
+            return;
+        }
+        
+        this.projectsList.innerHTML = this.projects.map(project => `
+            <div class="project-folder" data-project-id="${project.id}">
+                <div class="project-folder-header" onclick="window.sidebarManager.toggleProjectFolder(${project.id})">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <path d="M2 3C2 2.44772 2.44772 2 3 2H5.5L7.5 4H13C13.5523 4 14 4.44772 14 5V12C14 12.5523 13.5523 13 13 13H3C2.44772 13 2 12.5523 2 12V3Z" stroke="currentColor" stroke-width="1"/>
+                        </svg>
+                        <span>${this.escapeHtml(project.name)}</span>
+                    </div>
+                    <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path d="M6 4L10 8L6 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="project-folder-sessions" id="project-sessions-${project.id}">
+                    ${this.renderProjectSessions(project)}
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    renderProjectSessions(project) {
+        const projectSessions = this.sessions.filter(s => s.project_id === project.id);
+        
+        if (projectSessions.length === 0) {
+            return '<div style="font-size:12px;color:var(--text-tertiary);padding:8px 12px;">Sin conversaciones</div>';
+        }
+        
+        return projectSessions.map(session => `
+            <div class="session-item" data-session-id="${session.id}" onclick="window.sidebarManager.selectSession('${session.id}')">
+                <div class="session-title">${this.escapeHtml(session.title || 'Sin título')}</div>
+                <div class="session-meta">
+                    <span>${this.formatDate(session.updated_at)}</span>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    toggleProjectFolder(projectId) {
+        const folder = document.querySelector(`[data-project-id="${projectId}"]`);
+        if (folder) {
+            folder.classList.toggle('expanded');
+        }
+    }
+    
     async loadSessions() {
         try {
             const response = await fetch(this.config.endpoint);
-            
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
-            }
-            
             const data = await response.json();
             
-            if (data.success && Array.isArray(data.sessions)) {
+            if (data.success && data.sessions) {
                 this.sessions = data.sessions;
-                this.renderSessions();
+            } else {
+                throw new Error('No sessions data');
             }
         } catch (error) {
-            console.error('Error loading sessions:', error);
-            // Fallback: mostrar empty state
-            this.renderEmptySessions();
+            // Fallback a localStorage
+            const stored = localStorage.getItem('local_sessions');
+            this.sessions = stored ? JSON.parse(stored) : [];
         }
+        
+        this.renderSessions();
     }
     
-    /**
-     * Renderiza las sesiones agrupadas por fecha
-     */
     renderSessions() {
-        const container = document.getElementById('sessions-list');
-        if (!container) return;
+        if (!this.sessionsList) return;
         
-        if (this.sessions.length === 0) {
-            this.renderEmptySessions();
+        const sessionsWithoutProject = this.sessions.filter(s => !s.project_id);
+        
+        if (sessionsWithoutProject.length === 0) {
+            this.sessionsList.innerHTML = `
+                <div class="empty-state-sidebar">
+                    No hay conversaciones recientes
+                </div>
+            `;
             return;
         }
         
         // Agrupar por fecha
-        const groups = this.groupSessionsByDate(this.sessions);
+        const groups = this.groupSessionsByDate(sessionsWithoutProject);
         
-        container.innerHTML = Object.entries(groups).map(([label, sessions]) => `
+        this.sessionsList.innerHTML = Object.entries(groups).map(([label, sessions]) => `
             <div class="sessions-group">
                 <div class="group-label">${label}</div>
-                ${sessions.map(session => this.createSessionItem(session)).join('')}
+                ${sessions.map(session => `
+                    <div class="session-item" data-session-id="${session.id}" onclick="window.sidebarManager.selectSession('${session.id}')">
+                        <div class="session-title">${this.escapeHtml(session.title || 'Sin título')}</div>
+                        <div class="session-meta">
+                            <span>${this.formatDate(session.updated_at)}</span>
+                        </div>
+                    </div>
+                `).join('')}
             </div>
         `).join('');
-        
-        // Agregar listeners a las sesiones
-        container.querySelectorAll('.session-item').forEach(item => {
-            item.addEventListener('click', () => {
-                const sessionId = item.dataset.sessionId;
-                this.selectSession(sessionId);
-            });
-        });
     }
     
-    /**
-     * Agrupa sesiones por fecha
-     */
     groupSessionsByDate(sessions) {
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -126,7 +235,7 @@ export class SidebarManager {
         };
         
         sessions.forEach(session => {
-            const sessionDate = new Date(session.created_at || session.date);
+            const sessionDate = new Date(session.updated_at || session.created_at);
             
             if (sessionDate >= today) {
                 groups['Hoy'].push(session);
@@ -145,229 +254,97 @@ export class SidebarManager {
         );
     }
     
-    /**
-     * Crea HTML para un item de sesión
-     */
-    createSessionItem(session) {
-        const date = session.created_at || session.date || '';
-        const time = this.formatTime(date);
-        const isActive = session.id === localStorage.getItem('currentSessionId');
+    filterSessions(query) {
+        const items = this.sessionsList.querySelectorAll('.session-item');
+        query = query.toLowerCase();
         
-        return `
-            <div class="session-item ${isActive ? 'active' : ''}" data-session-id="${session.id}">
-                <div class="session-title">${this.escapeHtml(session.title || 'Sin título')}</div>
-                <div class="session-meta">
-                    <span>${time}</span>
-                </div>
-            </div>
-        `;
+        items.forEach(item => {
+            const title = item.querySelector('.session-title').textContent.toLowerCase();
+            item.style.display = title.includes(query) ? '' : 'none';
+        });
     }
     
-    /**
-     * Renderiza estado vacío de sesiones
-     */
-    renderEmptySessions() {
-        const container = document.getElementById('sessions-list');
-        if (!container) return;
-        
-        container.innerHTML = `
-            <div class="empty-state-sidebar">
-                <p>No hay conversaciones aún</p>
-            </div>
-        `;
-    }
-    
-    /**
-     * Selecciona una sesión
-     */
     selectSession(sessionId) {
         localStorage.setItem('currentSessionId', sessionId);
         
-        // Actualizar UI
-        document.querySelectorAll('.session-item').forEach(item => {
+        // Marcar como activo
+        this.sessionsList.querySelectorAll('.session-item').forEach(item => {
             item.classList.toggle('active', item.dataset.sessionId === sessionId);
         });
         
-        // Disparar evento
-        window.dispatchEvent(new CustomEvent('session-selected', {
-            detail: { sessionId }
-        }));
+        // Cerrar sidebar en móvil
+        this.closeSidebarMobile();
         
-        // En móvil, cerrar sidebar
-        if (window.innerWidth <= 768) {
-            const sidebar = document.getElementById('chat-sidebar');
-            const backdrop = document.getElementById('sidebar-backdrop');
-            sidebar?.classList.remove('open');
-            backdrop?.classList.remove('visible');
-        }
+        // Disparar evento para que app.js cargue la sesión
+        window.dispatchEvent(new CustomEvent('session-selected', { detail: { sessionId } }));
     }
     
-    /**
-     * Crea nueva sesión
-     */
     async createNewSession() {
+        const currentSessionId = localStorage.getItem('currentSessionId');
+        
         try {
             const response = await fetch(this.config.endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'create' })
+                body: JSON.stringify({
+                    action: 'create',
+                    title: 'Nueva conversación',
+                    user_id: 1
+                })
             });
             
             const data = await response.json();
             
-            if (data.success) {
-                this.selectSession(data.sessionId);
-                this.loadSessions();
+            if (data.success && data.session) {
+                localStorage.setItem('currentSessionId', data.session.id);
+                
+                // Actualizar UI
+                document.getElementById('chat-title').textContent = 'Nueva conversación';
+                
+                // Limpiar mensajes
+                const messagesContainer = document.getElementById('messages-container');
+                const hero = document.getElementById('chat-hero');
+                messagesContainer.innerHTML = '';
+                messagesContainer.appendChild(hero);
+                hero.style.display = 'flex';
+                
+                // Recargar lista de sesiones
+                await this.loadSessions();
+                
+                // Disparar evento
+                window.dispatchEvent(new CustomEvent('session-selected', { 
+                    detail: { sessionId: data.session.id } 
+                }));
             }
         } catch (error) {
             console.error('Error creating session:', error);
             // Fallback local
-            const tempId = 'temp_' + Date.now();
-            localStorage.setItem('currentSessionId', tempId);
-            window.dispatchEvent(new CustomEvent('session-selected', {
-                detail: { sessionId: tempId }
-            }));
-        }
-    }
-    
-    /**
-     * Filtra sesiones por búsqueda
-     */
-    filterSessions(query) {
-        const items = document.querySelectorAll('.session-item');
-        const lowerQuery = query.toLowerCase();
-        
-        items.forEach(item => {
-            const title = item.querySelector('.session-title')?.textContent || '';
-            item.style.display = title.toLowerCase().includes(lowerQuery) ? '' : 'none';
-        });
-    }
-    
-    /**
-     * Carga proyectos desde el backend
-     */
-    async loadProjects() {
-        try {
-            const response = await fetch(this.config.projectsEndpoint);
+            const newSession = {
+                id: 'local_' + Date.now(),
+                title: 'Nueva conversación',
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+            };
             
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
-            }
+            const sessions = JSON.parse(localStorage.getItem('local_sessions') || '[]');
+            sessions.unshift(newSession);
+            localStorage.setItem('local_sessions', JSON.stringify(sessions));
             
-            const data = await response.json();
-            
-            if (data.success && Array.isArray(data.projects)) {
-                this.projects = data.projects;
-                this.renderProjects();
-            }
-        } catch (error) {
-            console.error('Error loading projects:', error);
-            // Intentar cargar de localStorage
-            this.loadProjectsFromStorage();
+            localStorage.setItem('currentSessionId', newSession.id);
+            this.loadSessions();
         }
     }
     
-    /**
-     * Carga proyectos de localStorage (fallback)
-     */
-    loadProjectsFromStorage() {
-        try {
-            const stored = localStorage.getItem('local_projects');
-            if (stored) {
-                this.projects = JSON.parse(stored);
-                this.renderProjects();
-            }
-        } catch (e) {
-            console.error('Error loading projects from storage:', e);
-        }
-    }
-    
-    /**
-     * Renderiza la lista de proyectos
-     */
-    renderProjects() {
-        const container = document.getElementById('projects-list');
-        if (!container) return;
-        
-        if (this.projects.length === 0) {
-            container.innerHTML = '<div class="empty-state-sidebar"><p>Sin proyectos</p></div>';
-            return;
-        }
-        
-        container.innerHTML = this.projects.map(project => `
-            <div class="project-folder" data-project-id="${project.id}">
-                <div class="project-folder-header">
-                    <div style="display:flex;align-items:center;gap:8px;">
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                            <path d="M2.5 3.5L4.5 3.5L6.5 6.5L13.5 6.5L13.5 12.5L2.5 12.5L2.5 3.5Z" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>
-                        </svg>
-                        <span>${this.escapeHtml(project.name)}</span>
-                    </div>
-                    <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none">
-                        <path d="M6 4L10 8L6 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                    </svg>
-                </div>
-                <div class="project-folder-sessions">
-                    ${project.sessions?.map(s => `<div class="session-item" data-session-id="${s.id}"><div class="session-title">${this.escapeHtml(s.title)}</div></div>`).join('') || ''}
-                </div>
-            </div>
-        `).join('');
-        
-        // Agregar listeners para colapsar/expandir
-        container.querySelectorAll('.project-folder-header').forEach(header => {
-            header.addEventListener('click', () => {
-                const folder = header.closest('.project-folder');
-                folder?.classList.toggle('expanded');
-            });
-        });
-    }
-    
-    /**
-     * Muestra formulario para crear proyecto
-     */
     showCreateProjectForm() {
-        const container = document.getElementById('projects-list');
-        if (!container) return;
+        const name = prompt('Nombre del proyecto:');
+        if (!name) return;
         
-        const formHtml = `
-            <div class="create-project-form" style="padding:8px;">
-                <input type="text" id="new-project-name" placeholder="Nombre del proyecto" 
-                       style="width:100%;padding:8px;margin-bottom:8px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-base);color:var(--text-primary);font-size:13px;">
-                <textarea id="new-project-desc" placeholder="Descripción (opcional)" 
-                          style="width:100%;padding:8px;margin-bottom:8px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-base);color:var(--text-primary);font-size:13px;resize:vertical;"></textarea>
-                <div style="display:flex;gap:8px;justify-content:flex-end;">
-                    <button id="cancel-project" style="padding:6px 12px;background:transparent;border:1px solid var(--border-subtle);border-radius:6px;color:var(--text-secondary);font-size:12px;cursor:pointer;">Cancelar</button>
-                    <button id="save-project" style="padding:6px 12px;background:var(--accent);border:none;border-radius:6px;color:white;font-size:12px;cursor:pointer;">Crear</button>
-                </div>
-            </div>
-        `;
+        const description = prompt('Descripción (opcional):') || '';
         
-        container.insertAdjacentHTML('afterbegin', formHtml);
-        
-        document.getElementById('cancel-project')?.addEventListener('click', () => {
-            container.querySelector('.create-project-form')?.remove();
-        });
-        
-        document.getElementById('save-project')?.addEventListener('click', () => {
-            this.createProject();
-        });
+        this.createProject(name, description);
     }
     
-    /**
-     * Crea un nuevo proyecto
-     */
-    async createProject() {
-        const nameInput = document.getElementById('new-project-name');
-        const descInput = document.getElementById('new-project-desc');
-        
-        const name = nameInput?.value.trim();
-        const description = descInput?.value.trim();
-        
-        if (!name) {
-            alert('El nombre es requerido');
-            return;
-        }
-        
+    async createProject(name, description = '') {
         try {
             const response = await fetch(this.config.projectsEndpoint, {
                 method: 'POST',
@@ -375,57 +352,65 @@ export class SidebarManager {
                 body: JSON.stringify({
                     action: 'create',
                     name,
-                    description
+                    description,
+                    user_id: 1
                 })
             });
             
             const data = await response.json();
             
-            if (data.success) {
-                this.projects.unshift({
-                    id: data.projectId,
-                    name,
-                    description,
-                    sessions: []
-                });
+            if (data.success && data.project) {
+                this.projects.push(data.project);
+                localStorage.setItem('local_projects', JSON.stringify(this.projects));
                 this.renderProjects();
             }
         } catch (error) {
             console.error('Error creating project:', error);
-            // Fallback a localStorage
+            // Fallback local
             const newProject = {
-                id: 'proj_' + Date.now(),
+                id: 'local_' + Date.now(),
                 name,
                 description,
-                sessions: []
+                created_at: new Date().toISOString()
             };
-            this.projects.unshift(newProject);
+            
+            this.projects.push(newProject);
             localStorage.setItem('local_projects', JSON.stringify(this.projects));
             this.renderProjects();
         }
-        
-        // Limpiar formulario
-        document.querySelector('.create-project-form')?.remove();
     }
     
-    /**
-     * Formatea hora para display
-     */
-    formatTime(dateString) {
+    formatDate(dateString) {
         if (!dateString) return '';
+        
         const date = new Date(dateString);
-        return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        const now = new Date();
+        const diff = now - date;
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        
+        if (days === 0) {
+            return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        } else if (days === 1) {
+            return 'Ayer';
+        } else if (days < 7) {
+            return date.toLocaleDateString('es-ES', { weekday: 'short' });
+        } else {
+            return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+        }
     }
     
-    /**
-     * Escapa HTML para prevenir XSS
-     */
     escapeHtml(text) {
+        if (!text) return '';
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
     }
 }
 
-// Exportar instancia singleton
-export const sidebarManager = new SidebarManager();
+// Hacer disponible globalmente para los handlers onclick
+window.sidebarManager = null;
+
+// Inicializar cuando el DOM esté listo
+document.addEventListener('DOMContentLoaded', () => {
+    window.sidebarManager = new SidebarManager();
+});

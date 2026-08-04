@@ -1,134 +1,124 @@
 /**
- * Módulo de preferencias de usuario
- * Maneja configuración personalizada del usuario
+ * Módulo de Preferencias de Usuario
+ * Maneja tema, instrucciones personalizadas y modelo por defecto
  */
 
 export class SettingsManager {
     constructor() {
-        this.storageKey = 'user_preferences';
         this.defaultPreferences = {
             instructions: '',
             theme: 'dark',
             model: 'anthropic.claude-3-sonnet-20240229-v1:0'
         };
         
+        this.modal = null;
+        this.instructionsInput = null;
+        this.themeSelect = null;
+        this.modelSelect = null;
+        this.saveBtn = null;
+        this.cancelBtn = null;
+        this.closeBtns = null;
+        this.backdrop = null;
+        
         this.init();
     }
     
     init() {
-        this.setupModalListeners();
+        this.cacheElements();
         this.loadPreferences();
+        this.setupListeners();
+        this.applyTheme();
+        this.setupSystemThemeListener();
     }
     
-    /**
-     * Configura listeners del modal de preferencias
-     */
-    setupModalListeners() {
-        const settingsBtn = document.getElementById('user-settings-btn');
-        const settingsModal = document.getElementById('settings-modal');
-        const modalClose = document.querySelector('.modal-close');
-        const modalBackdrop = document.querySelector('.modal-backdrop');
-        const cancelBtn = document.getElementById('cancel-settings');
-        const saveBtn = document.getElementById('save-settings');
-        
-        // Abrir modal
-        settingsBtn?.addEventListener('click', () => {
-            this.openModal();
-        });
-        
-        // Cerrar modal con botón X
-        modalClose?.addEventListener('click', () => {
-            this.closeModal();
-        });
-        
-        // Cerrar modal con backdrop
-        modalBackdrop?.addEventListener('click', () => {
-            this.closeModal();
-        });
-        
-        // Cancelar
-        cancelBtn?.addEventListener('click', () => {
-            this.closeModal();
-        });
+    cacheElements() {
+        this.modal = document.getElementById('settings-modal');
+        this.instructionsInput = document.getElementById('pref-instructions');
+        this.themeSelect = document.getElementById('pref-theme');
+        this.modelSelect = document.getElementById('pref-model');
+        this.saveBtn = document.getElementById('save-settings');
+        this.cancelBtn = document.getElementById('cancel-settings');
+        this.closeBtns = this.modal?.querySelectorAll('.modal-close');
+        this.backdrop = this.modal?.querySelector('.modal-backdrop');
+    }
+    
+    setupListeners() {
+        // Abrir modal desde sidebar
+        const userSettingsBtn = document.getElementById('user-settings-btn');
+        userSettingsBtn?.addEventListener('click', () => this.openModal());
         
         // Guardar
-        saveBtn?.addEventListener('click', () => {
-            this.savePreferences();
+        this.saveBtn?.addEventListener('click', () => this.savePreferences());
+        
+        // Cancelar
+        this.cancelBtn?.addEventListener('click', () => this.closeModal());
+        
+        // Cerrar con X
+        this.closeBtns?.forEach(btn => {
+            btn.addEventListener('click', () => this.closeModal());
         });
+        
+        // Cerrar con backdrop
+        this.backdrop?.addEventListener('click', () => this.closeModal());
         
         // Cerrar con ESC
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && settingsModal?.classList.contains('visible')) {
+            if (e.key === 'Escape' && this.modal?.classList.contains('visible')) {
                 this.closeModal();
             }
         });
+        
+        // Cambio de tema en tiempo real
+        this.themeSelect?.addEventListener('change', () => {
+            this.applyTheme(this.themeSelect.value);
+        });
     }
     
-    /**
-     * Abre el modal de preferencias
-     */
     openModal() {
-        const modal = document.getElementById('settings-modal');
-        const prefInstructions = document.getElementById('pref-instructions');
-        const prefTheme = document.getElementById('pref-theme');
-        const prefModel = document.getElementById('pref-model');
+        if (!this.modal) return;
         
+        // Cargar valores actuales
         const prefs = this.getPreferences();
         
-        if (prefInstructions) prefInstructions.value = prefs.instructions || '';
-        if (prefTheme) prefTheme.value = prefs.theme || 'dark';
-        if (prefModel) prefModel.value = prefs.model || this.defaultPreferences.model;
+        if (this.instructionsInput) {
+            this.instructionsInput.value = prefs.instructions || '';
+        }
+        if (this.themeSelect) {
+            this.themeSelect.value = prefs.theme || 'dark';
+        }
+        if (this.modelSelect) {
+            this.modelSelect.value = prefs.model || this.defaultPreferences.model;
+        }
         
-        modal?.classList.add('visible');
+        this.modal.classList.add('visible');
     }
     
-    /**
-     * Cierra el modal de preferencias
-     */
     closeModal() {
-        const modal = document.getElementById('settings-modal');
-        modal?.classList.remove('visible');
+        this.modal?.classList.remove('visible');
     }
     
-    /**
-     * Guarda las preferencias en localStorage
-     */
     savePreferences() {
-        const prefInstructions = document.getElementById('pref-instructions');
-        const prefTheme = document.getElementById('pref-theme');
-        const prefModel = document.getElementById('pref-model');
-        
         const preferences = {
-            instructions: prefInstructions?.value || '',
-            theme: prefTheme?.value || 'dark',
-            model: prefModel?.value || this.defaultPreferences.model
+            instructions: this.instructionsInput?.value || '',
+            theme: this.themeSelect?.value || 'dark',
+            model: this.modelSelect?.value || this.defaultPreferences.model
         };
         
-        localStorage.setItem(this.storageKey, JSON.stringify(preferences));
+        localStorage.setItem('user_preferences', JSON.stringify(preferences));
         
         // Aplicar tema
         this.applyTheme(preferences.theme);
         
+        // Cerrar modal
         this.closeModal();
         
-        console.log('Preferencias guardadas:', preferences);
+        // Feedback visual
+        this.showSaveFeedback();
     }
     
-    /**
-     * Carga las preferencias guardadas
-     */
-    loadPreferences() {
-        const prefs = this.getPreferences();
-        this.applyTheme(prefs.theme);
-    }
-    
-    /**
-     * Obtiene las preferencias actuales
-     * @returns {Object} Preferencias del usuario
-     */
     getPreferences() {
         try {
-            const stored = localStorage.getItem(this.storageKey);
+            const stored = localStorage.getItem('user_preferences');
             if (stored) {
                 return { ...this.defaultPreferences, ...JSON.parse(stored) };
             }
@@ -138,11 +128,22 @@ export class SettingsManager {
         return this.defaultPreferences;
     }
     
-    /**
-     * Aplica el tema seleccionado
-     * @param {string} theme - 'dark', 'light', o 'system'
-     */
-    applyTheme(theme) {
+    loadPreferences() {
+        const prefs = this.getPreferences();
+        
+        if (this.instructionsInput) {
+            this.instructionsInput.value = prefs.instructions || '';
+        }
+        if (this.themeSelect) {
+            this.themeSelect.value = prefs.theme || 'dark';
+        }
+        if (this.modelSelect) {
+            this.modelSelect.value = prefs.model || this.defaultPreferences.model;
+        }
+    }
+    
+    applyTheme(themeValue) {
+        const theme = themeValue || this.getPreferences().theme;
         const html = document.documentElement;
         
         if (theme === 'system') {
@@ -153,22 +154,39 @@ export class SettingsManager {
         }
     }
     
-    /**
-     * Obtiene el modelo por defecto
-     * @returns {string} ID del modelo
-     */
-    getDefaultModel() {
-        return this.getPreferences().model;
+    setupSystemThemeListener() {
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        
+        const handleChange = (e) => {
+            const prefs = this.getPreferences();
+            if (prefs.theme === 'system') {
+                document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+            }
+        };
+        
+        // Listener moderno
+        if (mediaQuery.addEventListener) {
+            mediaQuery.addEventListener('change', handleChange);
+        } else if (mediaQuery.addListener) {
+            // Fallback para navegadores antiguos
+            mediaQuery.addListener(handleChange);
+        }
     }
     
-    /**
-     * Obtiene las instrucciones personalizadas
-     * @returns {string} Instrucciones
-     */
-    getInstructions() {
-        return this.getPreferences().instructions || '';
+    getDefaultModel() {
+        return this.getPreferences().model || this.defaultPreferences.model;
+    }
+    
+    showSaveFeedback() {
+        // Podría mostrar un toast aquí
+        console.log('Preferencias guardadas');
     }
 }
 
-// Exportar instancia singleton
-export const settingsManager = new SettingsManager();
+// Hacer disponible globalmente
+window.settingsManager = null;
+
+// Inicializar cuando el DOM esté listo
+document.addEventListener('DOMContentLoaded', () => {
+    window.settingsManager = new SettingsManager();
+});
