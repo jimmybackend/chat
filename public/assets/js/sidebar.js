@@ -9,7 +9,7 @@ export class SidebarManager {
      */
     constructor(config = {}) {
         this.config = {
-            endpoint: config.endpoint || '/backend/api/sessions.php',
+            endpoint: config.endpoint || 'backend/api/sessions.php',
             searchDebounce: 300,
             ...config
         };
