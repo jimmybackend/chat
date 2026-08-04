@@ -1,191 +1,141 @@
 /**
- * Cliente de streaming para comunicación con el backend
- * Maneja la conexión SSE y eventos del stream
+ * Cliente de Streaming SSE para AWS Bedrock
+ * NO MODIFICAR - Solo ajustar rutas si son absolutas
  */
 
 class StreamingClient {
     constructor() {
         this.eventSource = null;
-        this.listeners = {};
-        this.currentAbortController = null;
-        this.isStreaming = false;
+        this.listeners = new Map();
+        this.isConnected = false;
     }
-
-    /**
-     * Registra un listener para un tipo de evento
-     * @param {string} event Tipo de evento ('content', 'status', 'error', 'complete')
-     * @param {Function} callback Función callback
-     */
+    
     on(event, callback) {
-        if (!this.listeners[event]) {
-            this.listeners[event] = [];
+        if (!this.listeners.has(event)) {
+            this.listeners.set(event, []);
         }
-        this.listeners[event].push(callback);
+        this.listeners.get(event).push(callback);
+        return this;
     }
-
-    /**
-     * Remueve un listener
-     * @param {string} event Tipo de evento
-     * @param {Function} callback Función callback a remover
-     */
+    
     off(event, callback) {
-        if (this.listeners[event]) {
-            this.listeners[event] = this.listeners[event].filter(cb => cb !== callback);
-        }
-    }
-
-    /**
-     * Emite un evento a todos los listeners
-     * @param {string} event Tipo de evento
-     * @param {any} data Datos del evento
-     */
-    emit(event, data) {
-        if (this.listeners[event]) {
-            this.listeners[event].forEach(callback => {
-                try {
-                    callback(data);
-                } catch (error) {
-                    console.error(`Error in ${event} listener:`, error);
-                }
-            });
-        }
-    }
-
-    /**
-     * Inicia una nueva conexión de streaming
-     * @param {Object} params Parámetros del stream
-     * @param {number} params.session_id ID de la sesión
-     * @param {number} params.user_id ID del usuario
-     * @param {string} params.model_id ID del modelo
-     * @param {Array} params.messages Historial de mensajes
-     * @param {Object} params.options Opciones adicionales
-     */
-    async start({ session_id, user_id, model_id, messages, options = {} }) {
-        // Cancelar stream anterior si existe
-        this.stop();
-
-        this.isStreaming = true;
-        this.currentAbortController = new AbortController();
+        if (!this.listeners.has(event)) return this;
         
-        let accumulatedContent = '';
-
-        try {
-            const response = await fetch('backend/api/chat/stream.php', {
+        const callbacks = this.listeners.get(event);
+        const index = callbacks.indexOf(callback);
+        if (index > -1) {
+            callbacks.splice(index, 1);
+        }
+        return this;
+    }
+    
+    emit(event, data) {
+        if (!this.listeners.has(event)) return;
+        
+        this.listeners.get(event).forEach(callback => {
+            try {
+                callback(data);
+            } catch (e) {
+                console.error('Error in event listener:', event, e);
+            }
+        });
+    }
+    
+    async start(config) {
+        return new Promise((resolve, reject) => {
+            // Cerrar conexión anterior si existe
+            this.stop();
+            
+            const endpoint = config.endpoint || 'backend/api/chat/stream.php';
+            
+            // Construir URL con parámetros
+            const url = new URL(endpoint, window.location.origin);
+            url.searchParams.append('session_id', config.session_id || '');
+            url.searchParams.append('user_id', config.user_id || 1);
+            url.searchParams.append('model_id', config.model_id || '');
+            url.searchParams.append('parent_msg_id', config.parent_msg_id || '');
+            
+            // Enviar mensajes y opciones via POST
+            fetch(url.toString(), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    session_id,
-                    user_id,
-                    model_id,
-                    messages,
-                    options: {
-                        temperature: 0.7,
-                        max_tokens: 4096,
-                        ...options
-                    }
-                }),
-                signal: this.currentAbortController.signal
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-            }
-
-            if (!response.body) {
-                throw new Error('ReadableStream not supported');
-            }
-
-            this.emit('status', { status: 'started' });
-
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-
-            while (true) {
-                const { done, value } = await reader.read();
+                    messages: config.messages || [],
+                    options: config.options || {},
+                    attachments: config.attachments || []
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
                 
-                if (done) {
-                    break;
-                }
-
-                const chunk = decoder.decode(value, { stream: true });
-                const lines = chunk.split('\n');
-
-                for (const line of lines) {
-                    if (line.startsWith('data: ')) {
-                        try {
-                            const data = JSON.parse(line.slice(6));
-                            
-                            if (data.type === 'content' && data.content) {
-                                accumulatedContent += data.content;
-                                this.emit('content', { 
-                                    content: data.content,
-                                    accumulated: accumulatedContent 
-                                });
-                            } else if (data.type === 'usage') {
-                                this.emit('complete', { usage: data.usage });
-                            } else if (data.type === 'error') {
-                                this.emit('error', { error: data });
-                            }
-                        } catch (e) {
-                            // Ignorar líneas que no son JSON válido
-                            console.warn('Failed to parse SSE data:', line);
+                this.isConnected = true;
+                this.emit('connected');
+                resolve();
+                
+                // Leer stream
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                
+                function read() {
+                    return reader.read().then(({ done, value }) => {
+                        if (done) {
+                            this.isConnected = false;
+                            this.emit('complete');
+                            return;
                         }
-                    }
+                        
+                        const chunk = decoder.decode(value, { stream: true });
+                        const lines = chunk.split('\n');
+                        
+                        lines.forEach(line => {
+                            if (line.startsWith('data: ')) {
+                                try {
+                                    const data = JSON.parse(line.slice(6));
+                                    
+                                    if (data.type === 'content') {
+                                        this.emit('content', { content: data.content });
+                                    } else if (data.type === 'error') {
+                                        this.emit('error', { error: data.error });
+                                    } else if (data.type === 'usage') {
+                                        this.emit('usage', data.usage);
+                                    } else if (data.type === 'metadata') {
+                                        this.emit('metadata', data.metadata);
+                                    }
+                                } catch (e) {
+                                    console.error('Error parsing SSE data:', e);
+                                }
+                            }
+                        });
+                        
+                        return read();
+                    });
                 }
-            }
-
-            // Stream completado exitosamente
-            this.emit('complete', { 
-                accumulated: accumulatedContent,
-                finished: true 
-            });
-
-        } catch (error) {
-            if (error.name === 'AbortError') {
-                // Cancelado intencionalmente
-                this.emit('status', { status: 'aborted' });
-            } else {
-                console.error('Streaming error:', error);
-                this.emit('error', { 
-                    error: {
-                        message: error.message || 'Error desconocido',
-                        type: error.name
-                    }
+                
+                read().catch(err => {
+                    this.isConnected = false;
+                    this.emit('error', { error: err });
                 });
-            }
-        } finally {
-            this.isStreaming = false;
-            this.currentAbortController = null;
-        }
+            })
+            .catch(err => {
+                this.isConnected = false;
+                this.emit('error', { error: err });
+                reject(err);
+            });
+        });
     }
-
-    /**
-     * Detiene el stream actual
-     */
+    
     stop() {
-        if (this.currentAbortController) {
-            this.currentAbortController.abort();
-            this.currentAbortController = null;
-        }
-        
         if (this.eventSource) {
             this.eventSource.close();
             this.eventSource = null;
         }
-        
-        this.isStreaming = false;
-    }
-
-    /**
-     * Verifica si hay un stream activo
-     * @returns {boolean}
-     */
-    isActive() {
-        return this.isStreaming;
+        this.isConnected = false;
     }
 }
 
-// Exportar instancia singleton
+// Exportar instancia única
 export const streamingClient = new StreamingClient();
