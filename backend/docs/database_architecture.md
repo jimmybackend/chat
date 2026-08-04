@@ -422,87 +422,79 @@ Usado para:
 
 ---
 
-## Resumen de Cambios (Fase 3)
+## Resumen de la Arquitectura Fase 3
 
-### Tablas Creadas (Nuevas)
-- `organizations`
-- `organization_members`
-- `organization_invitations`
-- `user_profiles` (split from users)
-- `user_preferences` (split from users)
-- `user_security` (split from users)
-- `user_api_keys` (moved from settings)
-- `user_sessions` (renamed from sessions)
-- `workspaces`
-- `workspace_members`
-- `project_members`
-- `project_tags`
-- `project_files` (renamed from project_sources)
-- `project_settings`
-- `project_tasks`
-- `project_notes`
-- `project_history`
-- `ai_providers`
-- `provider_credentials`
-- `ai_models` (renamed from model_configs)
-- `model_parameters`
-- `model_limits`
-- `provider_usage`
-- `provider_failures`
-- `embedding_models`
-- `embedding_vectors` (renamed from chunk_embeddings)
-- `vector_indexes`
-- `vector_search_logs`
-- `storage_folders` (renamed from s3_folders)
-- `storage_files` (renamed from file_s3)
-- `storage_versions` (renamed from file_versions)
-- `storage_permissions`
-- `storage_shares`
-- `storage_trash`
-- `storage_uploads`
-- `storage_repair_jobs`
-- `storage_repair_logs`
-- `github_repositories`
-- `github_branches`
-- `github_commits`
-- `github_pull_requests`
-- `github_reviews`
-- `github_webhooks`
-- `github_sync_jobs`
-- `github_tokens`
-- `conversation_branches`
-- `message_versions`
-- `message_reactions`
-- `message_feedback`
-- `chat_summaries`
-- `chat_templates`
-- `chat_exports`
-- `conversation_metrics`
-- `api_usage`
-- `cost_tracking`
+### Tablas Creadas por Dominio (Total: 80 tablas)
 
-### Tablas Eliminadas
-- `access_logs` → reemplazada por `audit_events`, `security_events`, `login_history`
-- `calls` → fuera de scope para plataforma IA
-- `session_context_blocks` → funcionalidad movida a `chat_summaries`
-- `prompt_compilations` → funcionalidad absorbida por `chat_messages.tool_calls_json`
-- `tool_calls` → información movida a `chat_messages.tool_calls_json`
-- `chunk_embeddings` → renombrada a `embedding_vectors`
-- `file_s3_repair_control` → reemplazada por `storage_repair_jobs`
-- `file_s3_repair_log` → reemplazada por `storage_repair_logs`
-- `lint_attempts` → funcionalidad movida a metadata de proyectos
+**CORE (9 tablas)**:
+- `organizations`, `organization_members`, `organization_invitations`
+- `users`, `user_profiles`, `user_preferences`, `user_security`, `user_api_keys`, `user_sessions`
 
-### Tablas Modificadas Significativamente
-- `users` → Simplificada, solo identidad
-- `chat_sessions` → Agregados multi-tenant, branching, stats
-- `chat_messages` → Tool calls en JSON, branching, feedback
-- `message_attachments` → Integración con storage_files
-- `projects` → Multi-tenant, workspaces, estadísticas
-- `source_chunks` → Mejora de metadata, hashes
-- `project_context` → Tipificación más rica
-- `embedding_jobs` → Cola priorizada
-- `token_usage` → Multi-tenant, provider tracking
-- `github_connections` → Multi-tenant, encryption mejorada
+**AUDIT (4 tablas)**:
+- `audit_events`, `security_events`, `login_history`, `activity_log`
+
+**CHAT (10 tablas)**:
+- `chat_sessions`, `conversation_branches`, `chat_messages`, `message_versions`
+- `message_attachments`, `message_feedback`, `message_reactions`
+- `chat_summaries`, `chat_templates`, `chat_exports`
+
+**AI (8 tablas)**:
+- `ai_providers`, `ai_models`, `model_configs`, `model_parameters`
+- `provider_credentials`, `provider_usage`, `provider_limits`, `provider_failures`
+
+**PROJECTS (8 tablas)**:
+- `projects`, `project_members`, `project_settings`, `project_tags`
+- `project_tasks`, `project_notes`, `project_history`, `project_files`
+
+**SOURCE INDEXING (6 tablas)**:
+- `source_languages`, `project_sources`, `source_files`, `source_chunks`
+- `source_metadata`, `indexing_jobs`
+
+**EMBEDDINGS (7 tablas)**:
+- `embedding_models`, `vector_indexes`, `embedding_jobs`, `embedding_vectors`
+- `embedding_chunks`, `vector_metadata`, `document_embeddings`
+
+**STORAGE (9 tablas)**:
+- `storage_folders`, `storage_files`, `storage_versions`, `storage_permissions`
+- `storage_uploads`, `storage_shares`, `storage_trash`
+- `storage_repair_jobs`, `storage_repair_logs`
+
+**GITHUB (8 tablas)**:
+- `github_connections`, `github_repositories`, `github_branches`, `github_commits`
+- `github_pull_requests`, `github_reviews`, `github_webhooks`, `github_sync_jobs`
+
+**ANALYTICS (7 tablas)**:
+- `token_usage`, `model_usage`, `api_usage`, `conversation_metrics`
+- `project_metrics`, `storage_metrics`, `cost_tracking`
+
+**SETTINGS (4 tablas)**:
+- `system_settings`, `feature_flags`, `notification_settings`, `organization_settings`
+
+### Decisiones Arquitectónicas Más Importantes
+
+1. **Separación de Responsabilidades**: `users` dividido en `users`, `user_profiles`, `user_preferences`, `user_security` para cumplir con principios de seguridad y escalabilidad.
+
+2. **Multi-Tenant Nativo**: Todas las entidades de negocio incluyen `organization_id` como foreign key, garantizando aislamiento completo entre clientes.
+
+3. **Soft Delete Universal**: Tablas críticas incluyen `deleted_at`, `deleted_by` para permitir recuperación y auditoría de eliminaciones.
+
+4. **Auditoría Completa**: Cuatro tablas especializadas (`audit_events`, `security_events`, `login_history`, `activity_log`) cubren todos los aspectos de trazabilidad.
+
+5. **Branching en Conversaciones**: `conversation_branches` permite explorar alternativas dentro de una misma conversación, similar a ramas en Git.
+
+6. **Versionado de Mensajes**: `message_versions` mantiene historial completo de ediciones, crucial para compliance y debugging.
+
+7. **Abstracción de Proveedores IA**: `ai_providers` + `ai_models` permiten cambiar entre OpenAI, Anthropic, Google, etc., sin modificar código de aplicación.
+
+8. **Embeddings como Servicio**: Dominio completo de embeddings con jobs, vectores, índices y metadata para búsqueda semántica escalable.
+
+9. **Storage Enterprise**: Versionado, virus scanning, shares con password, trash con purga programada, y jobs de reparación automática.
+
+10. **GitHub Integration Completa**: Desde conexiones OAuth hasta sync de commits, PRs, reviews y webhooks.
+
+11. **Analytics en Tiempo Real**: Métricas diarias agregadas para reporting rápido, con tablas de detalle para drill-down.
+
+12. **Feature Flags**: Sistema nativo de feature flags para despliegue progresivo y A/B testing.
 
 ---
 
