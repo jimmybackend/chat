@@ -301,8 +301,8 @@ export class ProjectsManager {
         
         this.projectsList.innerHTML = this.projects.map(project => `
             <div class="project-folder" data-project-id="${project.id}">
-                <div class="project-folder-header" onclick="window.sidebarManager?.toggleProjectFolder('${project.id}')">
-                    <div style="display:flex;align-items:center;gap:8px;">
+                <div class="project-folder-header" data-project-id="${project.id}" role="button" tabindex="0">
+                    <div class="project-folder-label">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                             <path d="M2 3C2 2.44772 2.44772 2 3 2H5.5L7.5 4H13C13.5523 4 14 4.44772 14 5V12C14 12.5523 13.5523 13 13 13H3C2.44772 13 2 12.5523 2 12V3Z" stroke="currentColor" stroke-width="1"/>
                         </svg>
@@ -313,7 +313,7 @@ export class ProjectsManager {
                     </svg>
                 </div>
                 <div class="project-folder-sessions" id="project-sessions-${project.id}">
-                    <div style="font-size:12px;color:var(--text-tertiary);padding:8px 12px;">Sin conversaciones</div>
+                    <div class="empty-state-sidebar">Sin conversaciones</div>
                 </div>
             </div>
         `).join('');
@@ -338,22 +338,7 @@ export class ProjectsManager {
         if (!toast) {
             toast = document.createElement('div');
             toast.id = 'toast-notification';
-            toast.style.cssText = `
-                position: fixed;
-                bottom: 80px;
-                left: 50%;
-                transform: translateX(-50%);
-                background: var(--bg-elevated);
-                color: var(--text-primary);
-                padding: 12px 24px;
-                border-radius: 8px;
-                border: 1px solid var(--border-subtle);
-                box-shadow: 0 8px 32px rgba(0,0,0,0.35);
-                font-size: 14px;
-                z-index: 9999;
-                opacity: 0;
-                transition: opacity 200ms;
-            `;
+            toast.className = 'toast-notification';
             document.body.appendChild(toast);
         }
         
@@ -365,11 +350,3 @@ export class ProjectsManager {
         }, duration);
     }
 }
-
-// Hacer disponible globalmente
-window.projectsManager = null;
-
-// Inicializar cuando el DOM esté listo
-document.addEventListener('DOMContentLoaded', () => {
-    window.projectsManager = new ProjectsManager();
-});

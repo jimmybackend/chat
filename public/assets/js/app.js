@@ -7,6 +7,7 @@ import { SidebarManager } from './sidebar.js';
 import { ChatManager } from './chat.js';
 import { SettingsManager } from './settings.js';
 import { AttachmentsManager } from './attachments.js';
+import { ProjectsManager } from './projects.js';
 
 class App {
     constructor() {
@@ -14,6 +15,7 @@ class App {
         this.chat = null;
         this.settings = null;
         this.attachments = null;
+        this.projects = null;
         
         this.init();
     }
@@ -25,6 +27,7 @@ class App {
         // Inicializar managers
         this.settings = new SettingsManager();
         this.attachments = new AttachmentsManager();
+        this.projects = new ProjectsManager();
         this.chat = new ChatManager({
             sessionId: localStorage.getItem('currentSessionId'),
             userId: 1,
@@ -44,6 +47,11 @@ class App {
             endpoint: 'backend/api/sessions.php',
             projectsEndpoint: 'backend/api/projects.php'
         });
+
+        window.settingsManager = this.settings;
+        window.attachmentsManager = this.attachments;
+        window.projectsManager = this.projects;
+        window.sidebarManager = this.sidebar;
         
         // Configurar listeners globales
         this.setupGlobalListeners();
@@ -51,7 +59,7 @@ class App {
         // Cargar sugerencias del hero
         this.setupHeroSuggestions();
         
-        console.log('App initialized successfully');
+
     }
     
     setupGlobalListeners() {

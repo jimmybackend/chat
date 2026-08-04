@@ -421,22 +421,7 @@ export class ChatManager {
         if (!toast) {
             toast = document.createElement('div');
             toast.id = 'toast-notification';
-            toast.style.cssText = `
-                position: fixed;
-                bottom: 80px;
-                left: 50%;
-                transform: translateX(-50%);
-                background: var(--bg-elevated);
-                color: var(--text-primary);
-                padding: 12px 24px;
-                border-radius: 8px;
-                border: 1px solid var(--border-subtle);
-                box-shadow: 0 8px 32px rgba(0,0,0,0.35);
-                font-size: 14px;
-                z-index: 9999;
-                opacity: 0;
-                transition: opacity 200ms;
-            `;
+            toast.className = 'toast-notification';
             document.body.appendChild(toast);
         }
         
@@ -573,7 +558,7 @@ export class ChatManager {
             // Fallback: usar textarea temporal
             const ta = document.createElement('textarea');
             ta.value = text;
-            ta.style.cssText = 'position:fixed;top:-9999px;opacity:0;';
+            ta.className = 'clipboard-fallback';
             document.body.appendChild(ta);
             ta.focus();
             ta.select();
