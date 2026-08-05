@@ -84,10 +84,18 @@ export class SidebarManager {
         this.sessionsList?.addEventListener('keydown', handleKeyboardActivate);
 
         // Toggle sidebar desktop
-        this.sidebarToggle?.addEventListener('click', () => this.toggleSidebar());
+        this.sidebarToggle?.addEventListener('click', (event) => {
+            event.stopPropagation();
+            this.toggleSidebar();
+            setTimeout(() => this.closeStuckOverlays(), 0);
+        });
 
         // Toggle sidebar móvil - abre O cierra
-        this.sidebarToggleMobile?.addEventListener('click', () => this.toggleSidebarMobile());
+        this.sidebarToggleMobile?.addEventListener('click', (event) => {
+            event.stopPropagation();
+            this.toggleSidebarMobile();
+            setTimeout(() => this.closeStuckOverlays(), 0);
+        });
 
         // Cerrar sidebar móvil al hacer click en backdrop
         this.sidebarBackdrop?.addEventListener('click', () => this.closeSidebarMobile());
@@ -101,6 +109,9 @@ export class SidebarManager {
 
         // Evitar que el backdrop quede activo al cambiar a escritorio
         this.mobileMediaQuery?.addEventListener('change', () => this.syncResponsiveState());
+
+        // Resize handler para limpiar estado responsive
+        window.addEventListener('resize', () => this.syncResponsiveState(), { passive: true });
 
         // Abrir modal de settings
         this.userSettingsBtn?.addEventListener('click', () => {
@@ -129,6 +140,20 @@ export class SidebarManager {
         this.collapsed = !this.collapsed;
         localStorage.setItem('sidebar-collapsed', this.collapsed);
         this.applyCollapsedState();
+        this.closeStuckOverlays();
+    }
+
+    closeStuckOverlays() {
+        const settingsModal = document.getElementById('settings-modal');
+
+        if (settingsModal) {
+            settingsModal.classList.remove('visible');
+        }
+
+        if (!this.isMobileViewport()) {
+            this.sidebarBackdrop?.classList.remove('visible');
+            this.sidebar?.classList.remove('open');
+        }
     }
 
     applyCollapsedState() {
