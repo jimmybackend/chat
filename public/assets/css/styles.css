@@ -24,3 +24,13 @@
 .code-block-wrapper pre.is-long{max-height:320px;overflow-y:auto}.code-block-wrapper.maximized pre.is-long{max-height:none}
 .toast-notification{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:var(--bg-elevated);color:var(--text-primary);padding:12px 18px;border-radius:999px;border:1px solid var(--border-subtle);box-shadow:var(--shadow-soft);z-index:9999;opacity:0;transition:opacity var(--transition-normal)}
 .clipboard-fallback{position:fixed;top:-9999px;opacity:0;pointer-events:none}
+
+@media (min-width: 900.1px) {
+    .sidebar-backdrop,
+    .sidebar-backdrop.visible {
+        display: none !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+}
