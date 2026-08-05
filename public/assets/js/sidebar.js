@@ -134,6 +134,9 @@ export class SidebarManager {
             this.sidebar?.classList.remove('open');
             this.sidebarBackdrop?.classList.remove('visible');
         }
+        // Reaplicar estado "collapsed" según el viewport actual, para que no
+        // quede compitiendo con "open" al cambiar entre desktop y móvil
+        this.applyCollapsedState();
     }
 
     toggleSidebar() {
@@ -157,7 +160,9 @@ export class SidebarManager {
     }
 
     applyCollapsedState() {
-        if (this.collapsed) {
+        // "collapsed" es un estado exclusivo de escritorio: en móvil el sidebar
+        // usa "open"/"closed" mediante un drawer, y ambas clases no deben coexistir
+        if (this.collapsed && !this.isMobileViewport()) {
             this.sidebar?.classList.add('collapsed');
         } else {
             this.sidebar?.classList.remove('collapsed');
@@ -166,6 +171,7 @@ export class SidebarManager {
 
     openSidebarMobile() {
         if (!this.isMobileViewport()) return;
+        this.sidebar?.classList.remove('collapsed');
         this.sidebar?.classList.add('open');
         this.sidebarBackdrop?.classList.add('visible');
     }
